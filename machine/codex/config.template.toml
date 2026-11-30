@@ -26,20 +26,10 @@ default_subagent_model = "gpt-6.1-sol"
 [shell_environment_policy.set]
 CODEX_GUARD = "1"
 
-# Optional. Asana MCP through mcp-remote. Put your own OAuth client file at the path below.
-[mcp_servers.asana]
-command = "npx"
-args = [
-  "-y",
-  "mcp-remote@latest",
-  "https://mcp.asana.com/v2/mcp",
-  "3334",
-  "--static-oauth-client-info",
-  "@<HOME>/.asana/mcp_oauth_client.json",
-  "--resource",
-  "https://mcp.asana.com/v2"
-]
+# Optional. Uncomment Asana MCP once <HOME>/.asana/mcp_oauth_client.json exists.
+# [mcp_servers.asana]
+# command = "npx"
+# args = ["-y", "mcp-remote@latest", "https://mcp.asana.com/v2/mcp", "3334", "--static-oauth-client-info", "@<HOME>/.asana/mcp_oauth_client.json", "--resource", "https://mcp.asana.com/v2"]
 
-# Codex adds one entry per trusted project folder. Add yours, for example:
-# [projects."<WORKSPACE>"]
-# trust_level = "trusted"
+[projects."<HOME>"]
+trust_level = "trusted"

@@ -1,12 +1,11 @@
 # Current work
 
-Use: the board that the owner and a new session read first. It names the work that runs now and links to its home. Update a row as each task lands.
-Format: one row for each piece of work, with where to start and its scope. Keep dates on every row.
+Read this board first at the start of a session. Update a row as each task or phase lands.
 
-| Work | Start here | Scope |
+| Work | Start here | State |
 |---|---|---|
-| <name of work> | [<PROGRAMME>/README.md](../<PROGRAMME>/README.md) | State in one line: planned, building, landed, deployed. Updated <DATE> |
+| `<name>` | `docs_<name>/README.md` or `tasks/todo.md` | planned / building / landed / deployed (`<DATE>`) |
 
-## Recorded follow-ups, current state not rechecked
+## Recorded follow-ups
 
-- Earlier records that are not running work. Check the original record before you act on one.
+- List deferred items that are not active right now. Check the linked record before acting on an item.

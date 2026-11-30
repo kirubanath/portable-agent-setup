@@ -1,10 +1,9 @@
-# Working lessons
+# Repository lessons
 
-Use: the rules that mistakes taught. Read the topics that fit your task at the start of a session. After any correction from the owner, add the lesson here at once.
-Format: a heading for each rule, then two or three lines: the mistake, the rule that prevents it, the date.
+Read relevant entries here before editing a tricky surface. Add a concise rule immediately after any owner correction or post-mortem.
 
-## Working agreements
+## Rules
 
-### <Rule in one line>
+### <One-line rule>
 
-What went wrong. The rule that prevents it. Source and date: <DATE>.
+State what failed, the rule that prevents a repeat, and `<DATE>`.

@@ -1,37 +1,38 @@
 # Phase <n>: <title>
 
-Use: copy this file to `tasks/phase-<n>-<slug>.md` (or `<PROGRAMME>/phases/<n>-<slug>.md` in a programme). The lead breaks it into parts. Each task has checkbox acceptance that becomes tests.
-Format: the header table, the core idea, the pieces, then tasks. Write in Simplified Technical English.
+Copy this file to `tasks/phase-<n>-<slug>.md` or `docs_<name>/phases/<n>-<slug>.md`.
+Write every section in Simplified Technical English (`asd-ste100` skill).
+Status: written `<DATE>`. `thinking: medium` (set `thinking: high` only when this phase requires `lead_high` in `~/.agents/models.md`).
 
-Status: written <DATE>. thinking: medium (write "thinking: high" only for a phase that needs the stronger lead model).
-
-| Execution field | Value |
+| Field | Value |
 |---|---|
-| Repositories | `<REPO>` (worktree `<REPO>-<task>` off `origin/<BASE_BRANCH>`) |
-| Depends on | What must be on `<BASE_BRANCH>` first |
-| Landing | By the card of the repository |
-| Migrations | None, or the block that is reserved |
-| Services rebuilt | Which services need a rebuild |
-| Stacks | The lane stack, and the browser session limit |
+| Repository | `<REPO>` (worktree `feat/<slug>` off `origin/<BASE_BRANCH>`) |
+| Depends on | `none` or the exact prior phase and shared `file:line` |
+| Landing | Draft pull request after passing landing gates |
+| Migrations | `none` or reserved migration block |
 | Checklist | `tasks/todo.md` |
-| Review output | `tasks/phase-<n>-review-summary.md` |
-| Reads first | Files and sections the lead reads before anything else |
+| Review summary | `tasks/phase-<n>-review-summary.md` |
+| Read first | Exact files and sections the lead reads first |
 
-## The core idea
+## Core idea
 
-Three to six lines in everyday language. What this phase does, why it matters, and what is visibly different when it lands.
+Write three to six plain sentences. State what this phase builds, why it matters, and what works differently when it lands.
 
-## How the pieces fit
+## How the parts fit
 
-A mermaid diagram of client, backend, storage and external services. One edge per line.
+```mermaid
+flowchart LR
+  Client[Client] --> Handler[Handler]
+  Handler --> Store[Storage]
+```
 
 ## Tasks
 
 ### T1: <title>
 
-- Requirement and design section it serves.
-- Concrete changes (files, behavior).
-- Acceptance:
-  - [ ] One checkbox for each claim. Each becomes one test.
-- Verification: the narrow command, and the gate at landing.
-- Traps: what went wrong before on this surface.
+- **Goal:** requirement or design decision this task delivers.
+- **Files and changes:** exact files and behavior to change.
+- **Acceptance claims (each becomes one test):**
+  - [ ] Claim 1
+- **Checks:** fast per-task command and final landing gate command.
+- **Known traps:** prior edge cases or invariants on this surface.

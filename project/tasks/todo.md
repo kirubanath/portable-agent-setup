@@ -1,10 +1,10 @@
-# todo: <task name> (<DATE>)
+# Checklist: <task-name> (<DATE>)
 
-Use: the working checklist of the task that runs now. Rewrite it for each task. It is scratch, so keep nothing here that others must remember.
-Format: one checkbox per step, tick it when done, and end with a Review section.
+Temporary working checklist for the active task. Keep durable memory in `docs_<name>/README.md` or `tasks/lessons.md`.
 
-- [ ] Step one, with its verifiable outcome
-- [ ] Step two
+- [ ] Step 1 and its checkable outcome
+- [ ] Step 2 and its checkable outcome
 
 ## Review
-- What was done, what was proven (command and result), what is left for the owner.
+
+- State what changed, exact commands and exit codes that proved it, and any owner step left.

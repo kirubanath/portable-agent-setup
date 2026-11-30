@@ -1,6 +1,7 @@
 # Skills catalogue
 
-58 skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
+56 domain skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
+Lifecycle prompts (`session`, `parent`, `build`, `phase`, `handover`, `close`, `acceptance-loop`) live in `personal/prompts/` and install as zero-token slash commands instead of skills.
 
 | Skill | Purpose | Origin | Source or install | Works in |
 |---|---|---|---|---|
@@ -8,8 +9,6 @@
 | asd-ste100 | Rewrite text in Simplified Technical English, with a linter. | THIRD-PARTY | `git clone https://github.com/danyuchn/asd-ste100-skill ~/.agents/skills/asd-ste100` | Both |
 | claude-usage-export | Export Claude Code and Codex usage as JSON and PNG cards via ccusage. | OWN | - | Both (needs `ccusage`) |
 | client-request-to-plan | Turn a client request into a scoping page, then a full plan. | OWN | - | Both |
-| close | Finish a programme or build run: nothing running, docs final. | OWN | - | Claude Code |
-| handover | Checkpoint a chat and start its successor in a new Orca terminal. | OWN | - | Claude Code (Orca) |
 | html-page-design | Design rules for polished single-file HTML pages, plus plan-page template. | OWN | - | Both |
 | in-app-mockups | Mock proposed screens inside the real web app and capture them. | OWN | - | Both |
 | slack-thread-sync | Read and answer one named person's Slack thread. | OWN | - | Both (needs Slack MCP) |

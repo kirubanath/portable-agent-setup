@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0, 1 December 2026
+- Global `~/.agents/` home: links prompt contracts, guides, role files, and `docs_template/` from `personal/` with zero session-start bloat.
+- Global model routing (`personal/models.md` and `personal/runners.md`): sets 100% Claude defaults (`parent` `fable` `medium`, `lead` `sonnet` `high`) with one-row CLI swaps.
+- Global `bin/agent-kit` CLI: adds `setup`, `models`, `init`, `programme`, `start`, and `doctor` commands plus zero-token slash commands across tools.
+- Prompt cleanup and STE compliance: removes company multi-repo assumptions, extracts `Progress/style.css`, retires `close` and `handover` skill stubs (56 skills), and adds cross-platform `heavy`.
+
 ## 1.3.0, 30 November 2026
 - Agent-executable onboarding: `README.md` adds quick-start prompts and a six-step install and check protocol so any coding agent can set up a computer or project from `README.md` alone.
 - Root `AGENTS.md` and `CLAUDE.md`: adds repository instructions for onboarding and kit maintenance.

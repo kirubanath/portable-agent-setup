@@ -1,16 +1,15 @@
-# Recorded unresolved issues
+# Unresolved issues
 
-Use: the backlog of anything broken that is not the task in hand. Add an entry here instead of fixing it. Never renumber or reuse an ID.
-Format: one entry for each issue. Move a closed entry to an archive file with its proof.
+Record defects or follow-ups found outside the scope of your active task instead of detouring. Never reuse an ID.
 
-## Unresolved defects and follow-ups
+## Open defects
 
-### [ ] BUG-001: one-line title of the symptom
+### [ ] BUG-001: one-line symptom title
 
-Recorded <DATE> by <who>. Symptom, how to reproduce it, evidence (file:line, log line), the allowed reason it is filed and not fixed (unrelated, needs a product decision, another lane owns the code).
+Recorded `<DATE>` by `<agent-or-owner>`. State the symptom, reproduction steps, `file:line` evidence, and why this stayed out of scope.
 
-## Deferred work and decisions
+## Deferred items
 
 ### [ ] DEFER-001: title
 
-What it is, why it waits, and the signal that brings it back.
+State what waits, why it waits, and the trigger to revisit it.

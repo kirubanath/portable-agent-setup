@@ -5,20 +5,20 @@ Lessons that hold in any project. Each has one rule, one reason and one way to a
 ## 1. Working with the owner
 
 **Take the obvious reading over the clever one.**
-Why: users trust a number or a screen that behaves as they expect, and lose trust in a precise one they cannot reconcile.
-How to apply: when a plan's literal definition and the obvious reading disagree, say so, recommend the obvious one, and take it unless the owner says otherwise.
+Why: users trust a number or screen that behaves as expected. They lose trust in a precise figure they cannot reconcile.
+How to apply: when a literal definition and the obvious reading disagree, say so. Recommend the obvious reading and take it unless the owner says otherwise.
 
 **Do not over-engineer. Refine, never rebuild or disable.**
-Why: most wasted effort goes into machinery and controls nobody asked for, and a confusing surface is a presentation problem, not proof that the capability should go.
-How to apply: every task names the smaller alternative it rejected. Build only what was asked. A new safety step, tool or refinement goes on a "later ideas" line, not into the build.
+Why: most wasted effort goes into machinery nobody asked for. A confusing surface is a presentation problem, not proof to remove the feature.
+How to apply: every task names the smaller alternative it rejected. Build only what the owner asked for. A new safety step, tool or refinement goes on a "later ideas" line, not into the build.
 
 **Finish the agreed scope before adding gates.**
 Why: a checkpoint that could shrink or skip an agreed task is scope reduction in disguise.
-How to apply: note ideas for later. Raise a gate only when it blocks a correct build.
+How to apply: note ideas for later. Raise a gate only when it blocks a sound build.
 
 **Never narrow the owner's scope, and never report "coded" as "done" while a named test has not run.**
-Why: a brief that quietly bounded the scope left gaps open while the report said all was done.
-How to apply: copy the owner's scope into the brief word for word. List any proposed cut as a decision for veto. Count a finding closed only when every gap in it is closed.
+Why: a brief that quietly bounded the scope left gaps open while the report claimed completion.
+How to apply: copy the owner's scope into the brief word for word. List any proposed cut as a decision for veto. Count a finding closed only when you close every gap in it.
 
 **Existing values the owner set encode constraints you cannot see.**
 Why: overwriting dates, labels or seeds with estimates destroys intent that is invisible from the repo.
@@ -26,7 +26,7 @@ How to apply: read what is there, ask what it encodes, and propose a correction 
 
 **After a second rejection in the same area, restate the concept from zero.**
 Why: repeated pushback on sibling questions usually rejects the premise they share, not the options.
-How to apply: stop asking option questions, explain in plain words what the thing is for, get that confirmed, then converge again.
+How to apply: stop asking option questions, explain in plain words what the thing is for, get owner agreement, then converge again.
 
 **Read a request from the point of view of the person who asks.**
 Why: a request from one unit for "admin access" meant admin of that unit, and the company-wide role gave reach into another unit.
@@ -40,27 +40,27 @@ How to apply: implement the stated rule as written, and name any extra condition
 
 **Open every question with plain meaning, then the proposal, then the options.**
 Why: a question that starts from IDs and mechanism reads as noise even when every fact is right.
-How to apply: first one or two sentences on what the thing is, then what is proposed in everyday words, then options that a non-engineer could act on.
+How to apply: write one or two plain sentences on what the thing is and what you propose. Then list options that a non-engineer can act on.
 
 **Group a long list of decisions into one numbered batch.**
 Why: one question per turn is too slow when there are many small and medium decisions.
-How to apply: take the one or two decisions that reshape the rest singly, then batch the rest by theme with a recommendation each and a one-line way to answer "all as recommended". Never fold a side decision into another.
+How to apply: ask singly for the one or two decisions that reshape the rest. Batch remaining choices by theme with a recommendation each and a one-line "all as recommended" reply. Never fold a side decision into another.
 
 **The proxy decides small calls and reports them for veto.**
-Why: the owner wants to be interrupted only for what is truly theirs.
-How to apply: decide small wording and simple choices, record the reason in the ledger, and list them in the next digest as "decided, veto if you disagree". Stop for signed decisions, changes that cannot be built as planned, writes to staging or production, and every deploy.
+Why: the owner wants interruptions only for choices that are truly theirs.
+How to apply: decide small wording and simple choices, record the reason in the ledger, and list them in the next digest for veto. Stop for signed decisions, changes that cannot be built as planned, writes to staging or production, and every deploy.
 
 **Scope a stop rule by consequence, not by category.**
-Why: autonomous runs that stopped on every "product decision" lost whole nights of work over choices that cost minutes to correct.
-How to apply: let the run decide when a wrong choice costs one document edit and one edit to dark code. Stop only for changes to what a live user receives, irreversible actions, an invariant nothing can satisfy, or an environment refusal. Repeat each pre-authorization where it is used.
+Why: autonomous runs that stopped on every "product decision" lost whole nights of work over choices that take minutes to fix.
+How to apply: let the run decide when a wrong choice costs one document edit and one edit to dark code. Stop only for changes to what a live user receives, irreversible actions, an invariant nothing can satisfy, or an environment refusal. Repeat each pre-approval where you apply it.
 
 **Do not invent counts, days or thresholds.**
 Why: a number nobody required makes a plan look more complicated and carries no meaning.
-How to apply: state a "done when" as what must be true, such as "compare, and when the figures match, move", not as a number of clean days or slices.
+How to apply: state "done when" as a true condition, such as "when the figures match, move". Never invent clean days or slices.
 
-**Verify the premise of an ask before you send it, and send only blocking asks.**
+**Check the premise of an ask before you send it, and send only blocking asks.**
 Why: asking another team for something that already exists, or sending courtesy notes, wastes their time and costs trust.
-How to apply: check the live state first (does it exist, is it merged, did the file arrive). Write the verification time next to each ask. Do what you can with access you already have, and ask only for what needs their ownership.
+How to apply: check the live state first (does it exist, is it merged, did the file arrive). Write the check time next to each ask. Do what you can with access you already have, and ask only for what needs their ownership.
 
 **Fix a fault in another team's code with a test and a pull request, not a note.**
 Why: a note costs them a diagnosis, and a reproducing test with a fix hands them the cause at once.
@@ -86,11 +86,11 @@ How to apply: label such content as direction, check each claim against the code
 
 **Framing stage stays framing.**
 Why: mixing architecture, engineering detail and small choices into the first pass buries the thing to agree.
-How to apply: deliver the problem in plain words, a clear user story, one flow diagram and a check of each step against the code (there, partly there, not there). Park larger topics as a task of their own in one short list.
+How to apply: state the problem in plain words with one user story, one flow diagram, and a code check per step. Park larger topics as separate tasks in one short list.
 
 **Planning deliverables are documents, not build phases.**
 Why: build machinery wrapped around review pages or mockups adds cost and reads as starting an unapproved build.
-How to apply: only build tasks after the owner's go become phase files. Pages, mockups and research are written by a subagent, reviewed, and shown to the owner.
+How to apply: only build tasks after the owner's go become phase files. A subagent writes pages, mockups, and research for review before you show them to the owner.
 
 **A task breakdown lists engineering tasks only.**
 Why: business steps such as price, contract, legal review or choosing a first customer are not tasks and bloat the list.
@@ -110,7 +110,7 @@ How to apply: before saying a phase will slip, name the real blockers and who ho
 
 **Pilot on a varied sample, then switch everyone, then check totals.**
 Why: the code path is the same for every record, so a full per-record comparison before switching wastes time.
-How to apply: choose a sample that covers the variety of cases, keep a cheap whole-population totals check after the switch, and keep a way back.
+How to apply: pick a sample across case types, run a fast population totals check after switching, and keep a rollback path.
 
 **Build the general capability. A named customer is a proof, never a special case.**
 Why: special-casing one demo or proof makes the product fit one company and fail the next fifty.
@@ -127,16 +127,16 @@ Why: the main context is for judgment, and query output and file dumps fill it a
 How to apply: send every database read, code trace or file comparison to one focused subagent with a self-contained brief and a 150-word summary. Touch code only after a subagent failed twice on the same step.
 
 **A fresh agent knows only its brief.**
-Why: agents that infer from a contract drift, and Codex-style workers execute exactly what is written.
-How to apply: write the brief as a numbered procedure, one command per step, the literal pass line under each step, the files to write, and what to do on each failure. Say "the smallest change that meets the pass lines, nothing beyond the named files".
+Why: agents that infer from a contract drift, and code workers execute only the explicit instructions in the brief.
+How to apply: write the brief as a numbered list with one command and literal pass line per step. Name owned files and failure actions. Say "the smallest change that meets the pass lines, nothing beyond the named files".
 
 **Keep long chats thin and fixed in model.**
 Why: long chats that re-read their own context were the largest cost.
-How to apply: the planner chat plans and decides, the build chat runs phases, leads break phases into parts, cheap models do the reads, a strong model checks. Models and effort come from one file, never from a brief. Hand over after a compaction or the stated turn count.
+How to apply: the planner decides, the build chat runs phases, leads split parts, helpers read, and `check` audits. Models and effort come from one file, never from a brief. Hand over after a compaction or the stated turn count.
 
 **One check verdict for anything critical, from an independent agent.**
 Why: a fix read by the agent that wrote it is not a check, and a single spot grep is not a check.
-How to apply: scripts that touch production, keys or writes, text that another team will use against a live system, and every landing get one check agent that reads only the diff and report. A fix after a FAIL gets another verdict.
+How to apply: run one independent `check` agent on any production script, live external text, and every phase landing. It reads only the diff and report. A fix after a FAIL gets another verdict.
 
 **A second report of the same finding is not corroboration.**
 Why: the same finding can travel by a second route and look like independent evidence.
@@ -148,7 +148,7 @@ How to apply: run one `git grep` on the base branch before a lead's claim become
 
 **Never run the blocked action yourself. Give the agent a bounded grant.**
 Why: the agent must carry its own evidence, and a proxy result breaks that chain and does not stop the next block.
-How to apply: draft a short grant the owner can paste (what is allowed, what is not, the pattern, "continue without re-approval"). If the permission layer denies an action, never work around it or ask a peer to do it.
+How to apply: draft a short grant for the owner to paste with scope, limits, pattern, and "continue without re-approval". If the permission layer denies an action, never work around it or ask a peer to do it.
 
 **Never use `git stash` in a lane, and read the stash list before and after.**
 Why: all worktrees of one repository share one stash stack, and a stash pop can drop someone else's work.
@@ -178,26 +178,26 @@ How to apply: write each cadence as a labelled list of commands, and remove a se
 
 **Run the cheapest signal that would catch the mistake. Not the full gate, and not nothing.**
 Why: agents that ran the whole list at every task burned time, because a prose caveat loses to a concrete command list.
-How to apply: per task run typecheck, lint on changed files and the tests of what was touched. Per landing run the full gate once. Re-run only the failing module, never the whole gate. Write the cadence as labelled lists of commands.
+How to apply: per task run typecheck, lint on changed files, and tests for the code you touched. Per landing run the full gate once. Re-run only the failing module, never the whole gate. Write the cadence as labelled lists of commands.
 
 **Before a push, run the whole module you touched and the gate tests.**
 Why: a run of only the changed package passed while sibling packages and a naming gate failed in CI.
 How to apply: put the full-module run and the gate tests as pass lines in every recipe, fix brief and check. Never name a customer in a production code comment.
 
-**Verify a changed setting or planner switch on real requests at real scale.**
+**Check a changed setting or planner switch on real requests at real scale.**
 Why: a statement timed with convenient parameters proves nothing, and a session-wide setting changes the whole app.
-How to apply: replay the heavy statements with a real user id on production-scale data before and after, watch request times for ten minutes after deploy, and prefer per-statement fixes over session settings.
+How to apply: replay heavy statements with a real user id on production-scale data before and after. Watch request times after deploy and prefer per-statement fixes over session settings.
 
-**Static analysis needs live verification.**
+**Static analysis needs live checks.**
 Why: a sweep that says "no writer" or "column is empty" misses writers hidden in string literals, hooks and finalizers.
-How to apply: before filing a data defect, query live data, look for other writers, and find a control group that passes through the same path.
+How to apply: query live data, check for other writers, and find a control group before filing a data defect.
 
 **An empty result is not a fact.**
 Why: a silently failed query printed nothing, and a false cause about infrastructure reached the owner.
 How to apply: run one positive control that must return something before concluding, and name the source of each cause in the message.
 
-**An unknown value is written "not known", never guessed.**
-Why: a guessed time or figure in a message to others has to be corrected with them later.
+**Write an unknown value as "not known", never guess.**
+Why: a guessed time or figure in a message to others requires a later retraction.
 How to apply: every time and number in an outgoing message needs a source (a log line, a read, the owner's words). Take stamps from `date` run in that turn, never from the pace of the conversation.
 
 **Rewrite a stale test to current behaviour. Do not log it and land around it.**
@@ -208,9 +208,9 @@ How to apply: find the commit that changed the behaviour, rewrite the test with 
 Why: a gate that is already red on the base branch cannot tell you whether your change broke anything.
 How to apply: propose removing a red, degraded or redundant gate. Use real-page before and after captures as the visual proof.
 
-**Existing data corrections ship inside the deploy as guarded migrations.**
-Why: a script run by hand after deploy can be done on one environment and forgotten on the other.
-How to apply: guard each step on the expected state, do nothing and say so when the state is absent, use the product's own functions for computed data, and keep customer financial data out of the migration.
+**Existing data fixes ship inside the deploy as guarded migrations.**
+Why: an operator can run a manual script on one environment and forget it on another.
+How to apply: guard each step on expected state, skip cleanly when absent, call product functions for computed fields, and leave customer financials untouched.
 
 **Fakes prove control flow. A real request proves the wire.**
 Why: tests on fakes passed while the real API refused the schema, and a mocked test could not see a stale cache.
@@ -256,9 +256,9 @@ How to apply: take every claim from a read, not from memory, and run `git merge-
 
 **Give the owner one clubbed command, not a sequence.**
 Why: each extra command is another chance to stop half way, and the owner does not want to babysit.
-How to apply: one wrapper script that rehearses, runs the pieces in order, stops at the first failure, prints its last good line and reads back after writing. Running the script is the go, so there is no "type yes" prompt.
+How to apply: write one wrapper script that rehearses, runs steps in order, stops on first failure, prints a good line, and reads back writes. Running the script is the go, so there is no "type yes" prompt.
 
-**Run every owner script for real, as far as its first write, before it is handed over.**
+**Run every owner script for real, up to its first write, before handing it over.**
 Why: most owner stops came from our own scripts, not from the system.
 How to apply: before placing a step, ask "did this exact command run once from this machine?" If not, say so on the step. Add a clean-environment case (`env -i` with only PATH and HOME) and set defaults with an assigning form, never `${X-default}` alone.
 
@@ -268,11 +268,11 @@ How to apply: write the new version beside it as a `.next` file, check it, and l
 
 **A step on the owner's page stands alone.**
 Why: the owner acts from the page alone, often after stepping away.
-How to apply: write what and why in plain words, where to run it, the exact command, how long it takes, what good looks like and what to do if it fails. Never point to another file. Only one chat edits the page.
+How to apply: state what and why in plain words, where to run it, the command, duration, expected good line, and failure step. Never point to another file. Only one chat edits the page.
 
 **Order a progress page by step, with the current ask on top.**
 Why: the owner returns to act, not to reread settled material.
-How to apply: a progress strip, one "needs you now" block with each ask standing alone and a recommendation, then one section per step with finished steps folded shut and a growing "decided" list.
+How to apply: put a progress strip and a "needs you now" block with standalone asks and recommendations on top. Fold finished step sections shut below and keep one growing "decided" list.
 
 **Send one complete message, not a stream.**
 Why: partial messages make the owner reassemble the state.
@@ -284,10 +284,10 @@ How to apply: use the background option of the shell tool or a subagent, never `
 
 **Keep ids and keys in one private file.**
 Why: hunting old chats for an id costs time and risks leaks.
-How to apply: store them in a private file with restricted permissions outside every repository, read from it without printing, add new ones at once, and name only the file in documents.
+How to apply: store them in a restricted private file outside git and read them without printing. Add new ones immediately and name only the file path.
 
 **No push without the owner's go when the owner asks for it, and no push that starts runs the owner needs idle.**
-Why: a push starts a CI run that takes runners the owner was about to use, and a held-back go covers only the change it was given for.
+Why: a push starts CI on runners the owner may need, and a held-back go covers only the change the owner approved.
 How to apply: show what changed and wait. Push nothing while an owner step that needs idle runners is pending. Say plainly where ready work sits.
 
 **Anything the owner pastes comes from a short script, not from the chat.**
@@ -302,15 +302,15 @@ How to apply: take your own screenshot, read it, and check the empty, zero and f
 
 **The look gate checks words and actions, not only layout.**
 Why: matching a board proves nothing when the board has the same faults.
-How to apply: on every crop check that the same fact reads the same everywhere, every word is in the approved vocabulary, sample data is derived from what is on screen, and the primary action is visible without scrolling and named the same everywhere.
+How to apply: check every crop for consistent facts, approved vocabulary, and sample data matching on-screen figures. Ensure the primary action stays visible without scrolling under one consistent name.
 
 **Show new on-screen words to the owner before building.**
 Why: a blunt factual sentence reads as unfinished to the reader.
 How to apply: show each version as it will read, with a recommendation first. An empty state is a short heading plus one supporting line in the screen's own vocabulary.
 
 **Plan the screens as well as the rules.**
-Why: backends usually land right, while screens are improvised by the building agent and disappoint.
-How to apply: list per task the screens it touches. A new screen gets a mockup from the product's own components beside today's screen. A change to an existing screen is marked on its screenshot.
+Why: backends usually land right, while building agents improvise screens that disappoint.
+How to apply: list per task the screens it touches. A new screen gets a mockup from the product's own components beside today's screen. Mark any change to an existing screen directly on its screenshot.
 
 **Use the user's vocabulary, not the engineering premise.**
 Why: users coming from other products read names built from an engineering view as insults or instructions.
@@ -338,22 +338,22 @@ How to apply: draw pinned-edge effects with a pseudo-element and prove them with
 
 **Artifacts and shareable pages: light mode, neutral voice, build blockers only.**
 Why: pages go to customers and colleagues on light screens, and a shareable page that addresses people or narrates process leaks internals.
-How to apply: define a light palette on `:root` with no dark blocks. Address no one, name no clients or internal people, list open questions with options and a recommendation, keep cells to one or two sentences, and ask only what changes the build. A "what we need from outside" tab lists tools and things to get, nothing else.
+How to apply: define a light palette on `:root` with no dark blocks. Address no one, name no clients or staff, list open questions with options and recommendations, keep cells short, and ask only build blockers. A "what we need from outside" tab lists tools and things to get, nothing else.
 
 **Owner looks are local HTML pages when the owner says so.**
-Why: owners who switch accounts lose hosted pages, and what another team receives must be exactly the file in the folder.
-How to apply: build a local page with images beside it, a contact sheet, before and after side by side and plain captions, look at every image first, and report the path.
+Why: owners who switch accounts lose hosted pages, and what another team receives must be the exact file in the folder.
+How to apply: build a local page with images beside it, a contact sheet, side-by-side pairs, and plain captions. Inspect every image first and report the path.
 
 **A check on model output refuses only harm.**
 Why: strict checks refused good model output and pushed most calls to a weaker fallback.
 How to apply: refuse broken form, junk, invented facts, threats and internal words, put style rules in the prompt, and count style misses.
 
 **Every AI text has a plain fallback built from live data.**
-Why: a model call can fail or go stale, and the user must still get a correct screen.
+Why: a model call can fail or go stale, and the user must still get an accurate screen.
 How to apply: design the fallback before the prompt, take every number from live data, show no error wording, and back off failed calls.
 
 **Capture learning data silently.**
-Why: a person who corrects AI output is already at a friction point.
+Why: a person who fixes AI output is already at a friction point.
 How to apply: record both versions, the change and the next action, and add no reason box, field or click.
 
 **Build a checker's allowed facts from the same object as the prompt.**
@@ -376,19 +376,19 @@ How to apply: seed the inputs, run the real jobs and readers, and word test inpu
 
 **Bracket the first letter in `pgrep` and `pkill` patterns.**
 Why: the pattern appears in the shell's own command line, so it matches itself and fails silently.
-How to apply: write `pgrep -f '[n]ode_modules/.bin/vitest'`, put wait loops in a script file, and check the process list or load after starting a background job before saying it runs.
+How to apply: write `pgrep -f '[n]ode_modules/.bin/vitest'` and put wait loops in a script file. Check the process list or load after starting a background job before reporting it as running.
 
 **Limit browsers, not parallelism.**
-Why: a freeze was caused by leftover browsers, and over-serialising everything cost hours for no safety.
-How to apply: one browser session per agent, three on the machine, closed before the next and before reporting. Heavy jobs run side by side while load is under the core count and stop at twice the core count. A timing-sensitive suite runs alone. After an incident limit the cause that was found.
+Why: leftover browsers caused the freeze, and over-serialising everything cost hours for no safety.
+How to apply: one browser session per agent, three on the machine, closed before the next and before reporting. Heavy jobs run side by side while load is under the core count and stop at twice the core count. A timing-sensitive suite runs alone. After an incident, limit the exact cause you found.
 
 **Keep needed data out of `/tmp`.**
 Why: a restart empties it, scratchpads included.
-How to apply: keep run state and notes in the workspace, git-excluded when they hold customer data, and resume a lost run from its state file and `git log`.
+How to apply: keep run state and notes in the workspace, git-excluded when they hold customer data. Resume a lost run from its state file and `git log`.
 
 **Headless browsers can hang on a failed desktop portal.**
-Why: the browser blocks on a D-Bus portal call whenever a display and a session bus are set.
-How to apply: start the browser tool with the display unset and the session bus disabled, and kill a daemon that started without that prefix by process id.
+Why: the browser blocks on a D-Bus portal call whenever the environment sets an X11 screen variable and a session bus.
+How to apply: start the browser tool with `DISPLAY` unset and the session bus disabled. Kill any daemon that started without that prefix by process id.
 
 **A shell or a tool may refuse a production read in auto mode.**
 Why: the permission layer's denial is a decision, and a worker or a peer session running it would launder the permission.
@@ -396,11 +396,11 @@ How to apply: prepare the read as one exact command with its output path and exp
 
 **Never restore a dump over a shared database.**
 Why: a restore can silently drop constraints when the data holds rows that violate them, and leaves no clean way back.
-How to apply: restore beside it, add the failed constraints back as not valid, compare schema and counts, then swap names and keep the old one. Treat the swap as the owner's command.
+How to apply: restore beside it, add failed constraints back as not valid, and compare schema and counts. Swap names as an owner command and keep the old database.
 
 **Isolate migrations in a lane database, and check sibling worktrees for the next number.**
 Why: a branch that migrates a shared database ahead of the base branch breaks everyone else's testing.
-How to apply: run tests and migrations against a lane database, never the shared one, and find the highest migration number across every worktree before choosing yours.
+How to apply: run tests and migrations against a lane database, never the shared one. Check all sibling worktrees for the highest migration number first.
 
 **Skills live in one shared folder.**
 Why: one copy used by every tool cannot drift.
@@ -408,7 +408,7 @@ How to apply: create a skill in `~/.agents/skills/<name>/SKILL.md` and symlink i
 
 **Codex without a sandbox needs guards.**
 Why: a sandboxed worker stalls on docker, git and network, but a full-access worker can push or deploy.
-How to apply: set full access with an approval policy that never pauses, install forbidden-command rules and wrappers that stop push, deploy and server access, and make recipes treat a guard refusal as a hard stop.
+How to apply: set full access with non-blocking approvals, and install guard rules and wrappers against push, deploy, and remote SSH. Treat any guard refusal as a hard stop in recipes.
 
 **Codex tends to overcomplicate.**
 Why: workers add machinery, options and abstractions.

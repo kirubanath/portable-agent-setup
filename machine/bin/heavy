@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# heavy: wait until 1-minute CPU load is safe before starting a heavy build or test suite.
+# Supports macOS (sysctl) and Linux (/proc/loadavg, nproc).
+# Usage:
+#   heavy -- <command> [args...]
+#   heavy --alone -- <command> [args...]   (also takes an exclusive local lock)
+
+set -euo pipefail
+
+alone=0
+if [[ "${1:-}" == "--alone" ]]; then
+  alone=1
+  shift
+fi
+if [[ "${1:-}" == "--" ]]; then
+  shift
+fi
+if [[ $# -eq 0 ]]; then
+  echo "Usage: heavy [--alone] -- <command> [args...]" >&2
+  exit 2
+fi
+
+detect_cores() {
+  if command -v nproc >/dev/null 2>&1; then
+    nproc
+  elif [[ "$(uname -s)" == "Darwin" ]]; then
+    sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4
+  else
+    getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4
+  fi
+}
+
+read_load1() {
+  local v=""
+  if [[ -r /proc/loadavg ]]; then
+    awk '{print $1}' /proc/loadavg
+    return
+  fi
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    v="$(sysctl -n vm.loadavg 2>/dev/null | awk '{gsub(/[{}]/, ""); print $1}' || true)"
+    if [[ -n "$v" ]]; then
+      echo "$v"
+      return
+    fi
+  fi
+  uptime | awk -F'load averages?: ' '{print $2}' | awk -F'[, ]+' '{print $1}'
+}
+
+CORES="${HEAVY_MAX_LOAD:-$(detect_cores)}"
+MAX_WAIT="${HEAVY_MAX_WAIT_SECS:-300}"
+waited=0
+
+while true; do
+  load1="$(read_load1)"
+  under="$(awk -v l="$load1" -v c="$CORES" 'BEGIN { print (l < c) ? 1 : 0 }')"
+  if [[ "$under" == "1" ]]; then
+    break
+  fi
+  if (( waited >= MAX_WAIT )); then
+    echo "heavy: 1m load ($load1) stayed >= $CORES for ${MAX_WAIT}s; refusing to pile on." >&2
+    exit 75
+  fi
+  sleep 5
+  waited=$(( waited + 5 ))
+done
+
+if (( alone == 1 )); then
+  lock_dir="${TMPDIR:-/tmp}/agent-kit-heavy-alone.lock"
+  lock_wait=0
+  while ! mkdir "$lock_dir" 2>/dev/null; do
+    if (( lock_wait >= MAX_WAIT )); then
+      echo "heavy --alone: lock $lock_dir busy for ${MAX_WAIT}s." >&2
+      exit 75
+    fi
+    sleep 3
+    lock_wait=$(( lock_wait + 3 ))
+  done
+  trap 'rmdir "$lock_dir" 2>/dev/null || true' EXIT INT TERM
+fi
+
+exec "$@"

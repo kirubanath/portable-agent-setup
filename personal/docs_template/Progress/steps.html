@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROGRAMME Owner Steps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Source+Sans+3:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="steps">
+<div class="wrap">
+<h1>Your steps</h1>
+<p class="sub">Run steps in order. Tell the parent chat when you finish a step so it comes off this page.</p>
+<h2>A. Do now</h2>
+<h2>B. Wait for my word (trigger named on the card)</h2>
+<h2>C. Any time</h2>
+<h2>D. Later</h2>
+<!-- card shape: <div class="short"><b class="t">N. title (time and effect)</b><p class="when"><b>When:</b> ...</p><p>...</p><pre>command</pre><p class="good">Good: expected last line</p></div> -->
+</div>
+<script>document.querySelectorAll("pre").forEach(function(pre){var b=document.createElement("button");b.className="copy";b.textContent="Copy";b.style.position="absolute";b.style.right="8px";b.style.top="6px";b.onclick=function(){navigator.clipboard.writeText(pre.innerText.replace(/Copy$/,"").trim());b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)};pre.appendChild(b)});</script>
+</body>
+</html>

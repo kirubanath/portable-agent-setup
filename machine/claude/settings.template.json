@@ -12,7 +12,6 @@
     ]
   },
   "cleanupPeriodDays": 3650,
-  "effortLevel": "xhigh",
   "enabledPlugins": {
     "diagram-design@diagram-design": true,
     "cc-plugin-you-should-know@builtin": true,
@@ -184,15 +183,16 @@
   },
   "idleCompaction": false,
   "model": "sonnet",
+  "effortLevel": "high",
   "modelSettings": {
-    "claude-fable-5-1": {
-      "effortLevel": "high"
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
     },
     "claude-opus-5-5": {
       "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     }
   },
   "permissions": {

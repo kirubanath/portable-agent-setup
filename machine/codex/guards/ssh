@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Guard wrapper: active only in Codex shells, where CODEX_GUARD=1.
-# Set CODEX_FORBIDDEN_SSH_REGEX in the environment, or replace the hosts below.
-FORBIDDEN_HOSTS="${CODEX_FORBIDDEN_SSH_REGEX:-<PROD_HOST>|<STAGING_HOST>}"
-if [ "${CODEX_GUARD:-}" = "1" ] && [ -n "$FORBIDDEN_HOSTS" ] && [[ "$FORBIDDEN_HOSTS" != *"<PROD_HOST>"* ]]; then
-  if printf "%s\n" "$@" | grep -qE "$FORBIDDEN_HOSTS"; then echo "REFUSED by the guard: 'ssh $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the Claude orchestrator)." >&2; exit 77; fi
+# Set CODEX_FORBIDDEN_SSH_REGEX in the environment (for example "prod|staging") to block remote hosts.
+FORBIDDEN_HOSTS="${CODEX_FORBIDDEN_SSH_REGEX:-}"
+if [ "${CODEX_GUARD:-}" = "1" ] && [ -n "$FORBIDDEN_HOSTS" ]; then
+  if printf "%s\n" "$@" | grep -qE "$FORBIDDEN_HOSTS"; then echo "REFUSED by the guard: 'ssh $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the orchestrator)." >&2; exit 77; fi
 fi
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 CLEAN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$SELF_DIR" | paste -sd ':' -)"
 REAL_BIN="$(PATH="$CLEAN_PATH" command -v ssh || true)"
 [ -n "$REAL_BIN" ] || REAL_BIN="/usr/bin/ssh"
+export PATH="$CLEAN_PATH"
 exec "$REAL_BIN" "$@"

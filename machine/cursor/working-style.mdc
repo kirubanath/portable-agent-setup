@@ -1,6 +1,7 @@
 ---
-description: Personal working style and cross-project lessons
+description: Global working style, cross-project lessons, and local computer limits
 alwaysApply: true
 ---
 
-Follow `<HOME>/.claude/CLAUDE.md` and `<HOME>/.claude/LESSONS.md` in every session unless a project `AGENTS.md` or `CLAUDE.md` overrides a specific rule.
+Follow `<HOME>/.agents/WORKING-STYLE.md`, `<HOME>/.agents/LESSONS.md`, and `<HOME>/.agents/machine.md` in every session unless a project `AGENTS.md` or `CLAUDE.md` overrides a specific rule.
+When starting child sessions or subagents, read `<HOME>/.agents/models.md` and `<HOME>/.agents/runners.md`.

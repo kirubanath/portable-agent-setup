@@ -1,0 +1,762 @@
+#!/usr/bin/env bash
+# agent-kit: global CLI for portable-agent-setup (v2.0.0)
+#
+# Subcommands:
+#   agent-kit setup [--update] [--dry-run] [--home DIR]
+#   agent-kit models [--dry-run] [--home DIR]
+#   agent-kit init [folder] [--update] [--dry-run]
+#   agent-kit programme <name> [--start]
+#   agent-kit start <session|parent|build|phase|acceptance|lead|lead_high|worker> [target] [--print]
+#   agent-kit doctor [--home DIR]
+
+set -euo pipefail
+
+resolve_kit() {
+  local src="${BASH_SOURCE[0]}"
+  while [[ -L "$src" ]]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")/.." && pwd
+}
+
+KIT="$(resolve_kit)"
+
+usage() {
+  cat <<'EOF'
+Usage: agent-kit <command> [options]
+
+Commands:
+  setup [--update] [--dry-run] [--home DIR]    Link ~/.agents, skills, slash commands, guards, and tool bridges
+  models [--dry-run] [--home DIR]              Sync ~/.agents/models.md into Claude agents, Claude settings, Codex, and Orca
+  init [folder] [--update] [--dry-run]         Scaffold starter AGENTS.md, CLAUDE.md, and tasks/ in a repository
+  programme <name> [--start]                   Create ./docs_<name>/ from ~/.agents/docs_template
+  start <role> [target] [--print]              Start session, parent, build, phase, acceptance, lead, or worker
+  doctor [--home DIR]                          Check guards, git passthrough, heavy wrapper, symlinks, and placeholders
+EOF
+}
+
+detect_host() {
+  hostname -s 2>/dev/null || hostname 2>/dev/null || echo "local-machine"
+}
+
+detect_cores() {
+  if command -v nproc >/dev/null 2>&1; then
+    nproc
+  elif [[ "$(uname -s)" == "Darwin" ]]; then
+    sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4
+  else
+    getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4
+  fi
+}
+
+detect_base_branch() {
+  local dir="$1" ref=""
+  ref="$(git -C "$dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  if [[ -n "$ref" ]]; then
+    echo "${ref#origin/}"
+    return
+  fi
+  if git -C "$dir" show-ref --verify --quiet refs/heads/main 2>/dev/null || git -C "$dir" show-ref --verify --quiet refs/remotes/origin/main 2>/dev/null; then
+    echo "main"
+  elif git -C "$dir" show-ref --verify --quiet refs/heads/master 2>/dev/null || git -C "$dir" show-ref --verify --quiet refs/remotes/origin/master 2>/dev/null; then
+    echo "master"
+  else
+    echo "main"
+  fi
+}
+
+detect_repo_name() {
+  local dir="$1" url=""
+  url="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
+  if [[ -n "$url" ]]; then
+    basename "${url%.git}"
+  else
+    basename "$(cd "$dir" && pwd)"
+  fi
+}
+
+cmd_models() {
+  local dry_run=0 target_home="$HOME"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --dry-run) dry_run=1 ;;
+      --home) target_home="$2"; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) echo "Unknown option for models: $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
+
+  python3 - "$KIT" "$target_home" "$dry_run" <<'PY'
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+kit = Path(sys.argv[1])
+home = Path(sys.argv[2])
+dry_run = sys.argv[3] == "1"
+
+models_path = home / ".agents" / "models.md"
+if not models_path.exists():
+    models_path = kit / "personal" / "models.md"
+
+roles_dir = home / ".agents" / "roles"
+if not roles_dir.exists():
+    roles_dir = kit / "personal" / "roles"
+
+rows = {}
+for line in models_path.read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if not s.startswith("|") or "---" in s:
+        continue
+    cols = [c.strip().strip("\x60") for c in s.strip("|").split("|")]
+    if len(cols) < 6 or cols[0].lower() == "role":
+        continue
+    role, runner, model_id, alias, effort, fallback = cols[:6]
+    rows[role] = {
+        "runner": runner,
+        "model_id": model_id,
+        "alias": "" if alias in ("-", "") else alias,
+        "effort": effort,
+        "fallback": fallback,
+    }
+
+required = ["daily", "parent", "build", "lead", "lead_high", "worker", "fix", "check", "scribe", "helper"]
+missing = [r for r in required if r not in rows]
+if missing:
+    raise SystemExit(f"models.md missing required role rows: {', '.join(missing)}")
+
+descriptions = {
+    "lead": "Owns one phase, splits it into worker recipes, checks pass lines, and hands back.",
+    "check": "Independent high-effort checker for phase landings and critical diffs.",
+    "fix": "Focused fixer for worker parts that fail recheck.",
+    "scribe": "Fast document and HTML updater for parent and build chats.",
+}
+
+agents_out = home / ".claude" / "agents"
+if not dry_run:
+    agents_out.mkdir(parents=True, exist_ok=True)
+
+for role_name, desc in descriptions.items():
+    cfg = rows[role_name]
+    body_path = roles_dir / f"{role_name}.md"
+    body = body_path.read_text(encoding="utf-8").lstrip()
+    frontmatter = (
+        f"---\n"
+        f"name: {role_name}\n"
+        f"description: {desc}\n"
+        f"model: {cfg['model_id']}\n"
+        f"effort: {cfg['effort']}\n"
+        f"---\n\n"
+    )
+    out_file = agents_out / f"{role_name}.md"
+    if not dry_run:
+        out_file.write_text(frontmatter + body, encoding="utf-8")
+    print(f"  agent role  {out_file} -> {cfg['model_id']} ({cfg['effort']})")
+
+settings_file = home / ".claude" / "settings.json"
+if settings_file.exists():
+    data = json.loads(settings_file.read_text(encoding="utf-8"))
+    daily = rows["daily"]
+    helper = rows["helper"]
+    data["model"] = daily["alias"] or daily["model_id"]
+    data["effortLevel"] = daily["effort"]
+    env = data.setdefault("env", {})
+    env["CLAUDE_CODE_SUBAGENT_MODEL"] = helper["model_id"]
+    ms = {}
+    # Order so daily/parent/build take precedence if two roles share a model_id
+    for r_key in ["scribe", "helper", "fix", "check", "worker", "lead", "lead_high", "build", "parent", "daily"]:
+        r = rows[r_key]
+        if r["runner"] == "claude":
+            ms[r["model_id"]] = {"effortLevel": r["effort"]}
+    data["modelSettings"] = ms
+    if not dry_run:
+        settings_file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    print(f"  claude cfg  {settings_file} -> default={data['model']} ({data['effortLevel']}), subagent={helper['model_id']}")
+
+    orca_base = home / "Library" / "Application Support" / "orca" / "claude-profiles"
+    if orca_base.is_dir():
+        for prof in sorted(orca_base.iterdir()):
+            prof_home = prof / "home"
+            if (prof / "profile.json").is_file() and prof_home.is_dir():
+                if not dry_run:
+                    shutil.copyfile(settings_file, prof_home / "settings.json")
+                print(f"  orca sync   {prof_home / 'settings.json'}")
+
+codex_cfg = home / ".codex" / "config.toml"
+codex_role = rows["daily"] if rows["daily"]["runner"] == "codex" else (rows["worker"] if rows["worker"]["runner"] == "codex" else None)
+if codex_cfg.exists() and codex_role is not None:
+    txt = codex_cfg.read_text(encoding="utf-8")
+    txt = re.sub(r'(?m)^model\s*=\s*"[^"]*"', f'model = "{codex_role["model_id"]}"', txt, count=1)
+    txt = re.sub(r'(?m)^model_reasoning_effort\s*=\s*"[^"]*"', f'model_reasoning_effort = "{codex_role["effort"]}"', txt, count=1)
+    txt = re.sub(r'(?m)^default_subagent_model\s*=\s*"[^"]*"', f'default_subagent_model = "{codex_role["model_id"]}"', txt, count=1)
+    if not dry_run:
+        codex_cfg.write_text(txt, encoding="utf-8")
+    print(f"  codex cfg   {codex_cfg} -> {codex_role['model_id']} ({codex_role['effort']})")
+PY
+}
+
+cmd_setup() {
+  local update=0 dry_run=0 target_home="$HOME"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --update) update=1 ;;
+      --dry-run) dry_run=1 ;;
+      --home) target_home="$2"; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) echo "Unknown option for setup: $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
+
+  local host cores stop_load tmp_path
+  host="$(detect_host)"
+  cores="$(detect_cores)"
+  stop_load=$(( cores * 2 ))
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    tmp_path="/private/tmp"
+  else
+    tmp_path="/tmp"
+  fi
+
+  echo "agent-kit setup -> $target_home (host=$host, cores=$cores, dry_run=$dry_run)"
+
+  link_item() {
+    local src="$1" dst="$2"
+    echo "  symlink     $dst -> $src"
+    if (( dry_run == 0 )); then
+      mkdir -p "$(dirname "$dst")"
+      rm -rf "$dst"
+      ln -s "$src" "$dst"
+    fi
+  }
+
+  write_file() {
+    local dst="$1" content="$2" mode="${3:-}"
+    if [[ -e "$dst" && "$update" == "0" ]]; then
+      echo "  kept yours  $dst"
+      return
+    fi
+    echo "  write       $dst"
+    if (( dry_run == 0 )); then
+      mkdir -p "$(dirname "$dst")"
+      rm -f "$dst"
+      printf "%s" "$content" > "$dst"
+      [[ -n "$mode" ]] && chmod "$mode" "$dst"
+    fi
+  }
+
+  # 1. Core ~/.agents symlinks into portable-agent-setup/personal
+  for item in WORKING-STYLE.md LESSONS.md models.md runners.md prompts roles docs_template; do
+    link_item "$KIT/personal/$item" "$target_home/.agents/$item"
+  done
+
+  # 2. Local ~/.agents/machine.md (untracked per-computer hardware card)
+  echo "  write       $target_home/.agents/machine.md"
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home/.agents"
+    cat <<EOF > "$target_home/.agents/machine.md"
+# Local computer limits
+
+- **Computer:** \`$host\` (\`$cores\` CPU cores).
+- **Heavy start limit:** start heavy builds or test suites only when 1-minute load stays under \`$cores\`. Use \`heavy -- <command>\`.
+- **Heavy stop limit:** stop the newest heavy job if 1-minute load passes \`$stop_load\`.
+- **Browser cap:** keep at most 1 named \`agent-browser\` session per agent and 3 across \`$host\`. Close your session before reporting.
+- **Scratch storage:** never store durable work under \`$tmp_path\`.
+EOF
+  fi
+
+  # 3. Domain skills (56) + cleanup of retired close/handover skill stubs
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home/.agents/skills" "$target_home/.claude/skills"
+    for retired in close handover; do
+      rm -rf "$target_home/.agents/skills/$retired" "$target_home/.claude/skills/$retired"
+    done
+  fi
+  local s name dst_skill claude_link
+  for s in "$KIT"/personal/skills/*/; do
+    name="$(basename "${s%/}")"
+    dst_skill="$target_home/.agents/skills/$name"
+    claude_link="$target_home/.claude/skills/$name"
+    if [[ -e "$dst_skill" || -L "$dst_skill" ]]; then
+      if (( update == 1 )); then
+        echo "  skill upd   $dst_skill"
+        if (( dry_run == 0 )); then
+          if command -v rsync >/dev/null 2>&1 && [[ ! -L "$dst_skill" ]]; then
+            rsync -a --delete --exclude='.venv' "${s%/}/" "$dst_skill/"
+          else
+            rm -rf "$dst_skill"
+            cp -a "${s%/}" "$dst_skill"
+          fi
+        fi
+      fi
+    else
+      echo "  skill new   $dst_skill"
+      if (( dry_run == 0 )); then
+        cp -a "${s%/}" "$dst_skill"
+      fi
+    fi
+    if (( dry_run == 0 )); then
+      ln -sfn "$dst_skill" "$claude_link"
+    fi
+  done
+
+  # 4. Zero-token slash command macros for Claude, Cursor, and Gemini
+  local pairs=(
+    "session:session.md:Run the interactive session contract"
+    "parent:parent.md:Plan and steer a multi-phase programme"
+    "build:build.md:Run the programme brief through phase leads"
+    "phase:phase.md:Execute one phase file in two stages"
+    "handover:handover.md:Write a full checkpoint and start or print the successor"
+    "close:close.md:Close a programme or build run with nothing left running"
+    "acceptance:acceptance-loop.md:Run the resumable acceptance quality sweep"
+  )
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home/.claude/commands" "$target_home/.cursor/commands" "$target_home/.gemini/commands"
+  fi
+  local entry cmd file desc bt='`'
+  for entry in "${pairs[@]}"; do
+    IFS=":" read -r cmd file desc <<< "$entry"
+    if (( dry_run == 0 )); then
+      printf -- "---\ndescription: %s\n---\n\nRead %s%s/.agents/prompts/%s%s (or %s./prompts/%s%s if present in this repository) and follow it for this session.\n\n\$ARGUMENTS\n" \
+        "$desc" "$bt" "$target_home" "$file" "$bt" "$bt" "$file" "$bt" > "$target_home/.claude/commands/$cmd.md"
+      cp "$target_home/.claude/commands/$cmd.md" "$target_home/.cursor/commands/$cmd.md"
+      printf 'description = "%s"\nprompt = "Read %s/.agents/prompts/%s (or ./prompts/%s if present in this repository) and follow it for this session.\\n\\n{{args}}"\n' \
+        "$desc" "$target_home" "$file" "$file" > "$target_home/.gemini/commands/$cmd.toml"
+    fi
+  done
+  echo "  commands    installed 7 zero-token slash commands in ~/.claude, ~/.cursor, and ~/.gemini"
+
+  # 5. Tool bridges (Claude, Codex, Gemini, Cursor)
+  link_item "$KIT/personal/CLAUDE.md" "$target_home/.claude/CLAUDE.md"
+  link_item "$target_home/.agents/LESSONS.md" "$target_home/.claude/LESSONS.md"
+  link_item "$target_home/.agents/WORKING-STYLE.md" "$target_home/.codex/AGENTS.md"
+  link_item "$target_home/.agents/WORKING-STYLE.md" "$target_home/.gemini/GEMINI.md"
+  link_item "$target_home/.agents/skills" "$target_home/.gemini/skills"
+
+  echo "  cursor rule $target_home/.cursor/rules/working-style.mdc"
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home/.cursor/rules"
+    sed "s|<HOME>|$target_home|g" "$KIT/machine/cursor/working-style.mdc" > "$target_home/.cursor/rules/working-style.mdc"
+  fi
+
+  # 6. CLI, heavy wrapper, safety guards, and non-destructive machine templates
+  link_item "$KIT/bin/agent-kit" "$target_home/.local/bin/agent-kit"
+  echo "  install     $target_home/.local/bin/heavy"
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home/.local/bin"
+    cp "$KIT/machine/bin/heavy" "$target_home/.local/bin/heavy"
+    chmod 755 "$target_home/.local/bin/heavy"
+  fi
+
+  local g
+  for g in git docker make ssh aws; do
+    if [[ ! -e "$target_home/.local/bin/$g" || "$update" == "1" ]]; then
+      echo "  guard       $target_home/.local/bin/$g"
+      if (( dry_run == 0 )); then
+        cp "$KIT/machine/codex/guards/$g" "$target_home/.local/bin/$g"
+        chmod 755 "$target_home/.local/bin/$g"
+      fi
+    else
+      echo "  kept yours  $target_home/.local/bin/$g"
+    fi
+  done
+
+  if [[ ! -e "$target_home/.claude/statusline-command.sh" || "$update" == "1" ]]; then
+    echo "  statusline  $target_home/.claude/statusline-command.sh"
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/.claude"
+      cp "$KIT/machine/claude/statusline-command.sh" "$target_home/.claude/statusline-command.sh"
+      chmod 755 "$target_home/.claude/statusline-command.sh"
+    fi
+  fi
+
+  if [[ ! -e "$target_home/.claude/settings.json" ]]; then
+    echo "  claude init $target_home/.claude/settings.json"
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/.claude"
+      sed \
+        -e "s|<MACHINE>|$host|g" \
+        -e "s|<CORES>|$cores|g" \
+        -e "s|<GIT_HOST_ORG> (<REPO>)|GitHub|g" \
+        -e "s|<BASE_BRANCH>|main or master|g" \
+        -e "s| in <PROJECT> repositories||g" \
+        -e "s|<WORKSPACE>/scripts/owner|owner/|g" \
+        "$KIT/machine/claude/settings.template.json" > "$target_home/.claude/settings.json"
+    fi
+  fi
+
+  if [[ ! -e "$target_home/.codex/config.toml" ]]; then
+    echo "  codex init  $target_home/.codex/config.toml"
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/.codex"
+      sed "s|<HOME>|$target_home|g" "$KIT/machine/codex/config.template.toml" > "$target_home/.codex/config.toml"
+    fi
+  fi
+
+  if [[ ! -e "$target_home/.codex/hooks.json" ]]; then
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/.codex"
+      cp "$KIT/machine/codex/hooks.json" "$target_home/.codex/hooks.json"
+    fi
+  fi
+
+  if [[ ! -e "$target_home/.codex/rules/guard.rules" ]]; then
+    echo "  guard rules $target_home/.codex/rules/guard.rules"
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/.codex/rules"
+      grep -v '<PROD_HOST>' "$KIT/machine/codex/guards/guard.rules" > "$target_home/.codex/rules/guard.rules"
+    fi
+  fi
+
+  if [[ ! -e "$target_home/artifacts/README.md" ]]; then
+    if (( dry_run == 0 )); then
+      mkdir -p "$target_home/artifacts"
+      printf "# Artifacts\n\nLocal scratch outputs and exported pages.\n" > "$target_home/artifacts/README.md"
+    fi
+  fi
+
+  # 7. Active macOS Orca profiles
+  local orca_base="$target_home/Library/Application Support/orca/claude-profiles"
+  if [[ -d "$orca_base" ]]; then
+    local prof
+    for prof in "$orca_base"/*; do
+      [[ -d "$prof" && -f "$prof/profile.json" && -d "$prof/home" ]] || continue
+      echo "  orca link   $prof/home/{LESSONS.md,agents,commands,skills}"
+      if (( dry_run == 0 )); then
+        ln -sfn "$target_home/.claude/LESSONS.md" "$prof/home/LESSONS.md"
+        rm -rf "$prof/home/agents" "$prof/home/commands"
+        ln -s "$target_home/.claude/agents" "$prof/home/agents"
+        ln -s "$target_home/.claude/commands" "$prof/home/commands"
+        ln -sfn "$target_home/.claude/skills" "$prof/home/skills"
+        if [[ -f "$target_home/.claude/statusline-command.sh" ]]; then
+          cp "$target_home/.claude/statusline-command.sh" "$prof/home/statusline-command.sh"
+          chmod 755 "$prof/home/statusline-command.sh"
+        fi
+      fi
+    done
+  fi
+
+  # 8. Sync models across Claude agents, Claude settings, Codex, and Orca
+  if (( dry_run == 1 )); then
+    cmd_models --dry-run --home "$target_home"
+  else
+    cmd_models --home "$target_home"
+  fi
+}
+
+cmd_init() {
+  local folder="." update=0 dry_run=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --update) update=1 ;;
+      --dry-run) dry_run=1 ;;
+      -h|--help) usage; exit 0 ;;
+      -*) echo "Unknown option for init: $1" >&2; exit 2 ;;
+      *) folder="$1" ;;
+    esac
+    shift
+  done
+
+  mkdir -p "$folder"
+  local abs_folder repo base today
+  abs_folder="$(cd "$folder" && pwd)"
+  repo="$(detect_repo_name "$abs_folder")"
+  base="$(detect_base_branch "$abs_folder")"
+  today="$(date +%Y-%m-%d)"
+
+  echo "agent-kit init -> $abs_folder (repo=$repo, base=$base)"
+
+  copy_tpl() {
+    local src="$1" dst="$2"
+    if [[ -e "$dst" && "$update" == "0" ]]; then
+      echo "  kept yours  $dst"
+      return
+    fi
+    echo "  write       $dst"
+    if (( dry_run == 0 )); then
+      mkdir -p "$(dirname "$dst")"
+      sed \
+        -e "s|<REPO>|$repo|g" \
+        -e "s|<BASE_BRANCH>|$base|g" \
+        -e "s|<DATE>|$today|g" \
+        "$src" > "$dst"
+    fi
+  }
+
+  copy_tpl "$KIT/project/AGENTS.template.md" "$abs_folder/AGENTS.md"
+  copy_tpl "$KIT/project/CLAUDE.template.md" "$abs_folder/CLAUDE.md"
+  local tf
+  for tf in "$KIT"/project/tasks/*.md; do
+    copy_tpl "$tf" "$abs_folder/tasks/$(basename "$tf")"
+  done
+  copy_tpl "$KIT/machine/claude/project-settings.template.json" "$abs_folder/.claude/settings.json"
+}
+
+cmd_programme() {
+  local raw="" auto_start=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --start) auto_start=1 ;;
+      -h|--help) usage; exit 0 ;;
+      -*) echo "Unknown option for programme: $1" >&2; exit 2 ;;
+      *) raw="$1" ;;
+    esac
+    shift
+  done
+  if [[ -z "$raw" ]]; then
+    echo "Usage: agent-kit programme <name> [--start]" >&2
+    exit 2
+  fi
+
+  local slug prog_dir tpl_dir base today
+  slug="$(printf "%s" "$raw" | tr '[:upper:] -' '[:lower:]__' | sed 's/^docs_//')"
+  prog_dir="docs_${slug}"
+  if [[ -e "$prog_dir" ]]; then
+    echo "Refusing: ./$prog_dir already exists." >&2
+    exit 1
+  fi
+
+  tpl_dir="$HOME/.agents/docs_template"
+  [[ -d "$tpl_dir" ]] || tpl_dir="$KIT/personal/docs_template"
+  base="$(detect_base_branch ".")"
+  today="$(date +%Y-%m-%d)"
+
+  cp -R "$tpl_dir" "$prog_dir"
+  local f
+  for f in "$prog_dir/README.md" "$prog_dir/Progress/progress.html" "$prog_dir/Progress/steps.html"; do
+    [[ -f "$f" ]] || continue
+    python3 - "$f" "$prog_dir" "$base" "$today" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+txt = p.read_text(encoding="utf-8")
+txt = txt.replace("<PROGRAMME>", sys.argv[2]).replace("PROGRAMME", sys.argv[2])
+txt = txt.replace("<BASE_BRANCH>", sys.argv[3]).replace("<DATE>", sys.argv[4]).replace("DATE", sys.argv[4])
+p.write_text(txt, encoding="utf-8")
+PY
+  done
+
+  echo "Created ./$prog_dir (base branch: $base)."
+  if (( auto_start == 1 )); then
+    cmd_start parent "$prog_dir"
+  else
+    echo "Next: agent-kit start parent $prog_dir"
+  fi
+}
+
+cmd_start() {
+  local role="${1:-}"
+  if [[ -z "$role" || "$role" == "-h" || "$role" == "--help" ]]; then
+    usage
+    exit 0
+  fi
+  shift
+  local print_only=0 target=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --print) print_only=1 ;;
+      *) target="${target:+$target }$1" ;;
+    esac
+    shift
+  done
+
+  local model_role prompt_file context_prefix=""
+  case "$role" in
+    session)    model_role="daily";     prompt_file="session.md";         context_prefix="${target}" ;;
+    parent)     model_role="parent";    prompt_file="parent.md";          context_prefix="${target:+PROGRAMME: $target}" ;;
+    build)      model_role="build";     prompt_file="build.md";           context_prefix="${target:+PROGRAMME: $target}" ;;
+    phase)      model_role="daily";     prompt_file="phase.md";           context_prefix="${target:+PHASE_FILE: $target}" ;;
+    acceptance) model_role="daily";     prompt_file="acceptance-loop.md"; context_prefix="${target}" ;;
+    lead)       model_role="lead";      prompt_file="lead.md";            context_prefix="${target}" ;;
+    lead_high)  model_role="lead_high"; prompt_file="lead.md";            context_prefix="${target}" ;;
+    worker)     model_role="worker";    prompt_file="shared/recipes.md";  context_prefix="${target}" ;;
+    *) echo "Unknown start role '$role' (expected session|parent|build|phase|acceptance|lead|lead_high|worker)" >&2; exit 2 ;;
+  esac
+
+  local prompt_path="$HOME/.agents/prompts/$prompt_file"
+  [[ -f "./prompts/$prompt_file" ]] && prompt_path="./prompts/$prompt_file"
+  [[ -f "$prompt_path" ]] || prompt_path="$KIT/personal/prompts/$prompt_file"
+
+  local resolved
+  resolved="$(python3 - "$KIT" "$HOME" "$model_role" <<'PY'
+import sys
+from pathlib import Path
+kit, home, target_role = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+mp = home / ".agents" / "models.md"
+if not mp.exists():
+    mp = kit / "personal" / "models.md"
+for line in mp.read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if not s.startswith("|") or "---" in s:
+        continue
+    cols = [c.strip().strip("\x60") for c in s.strip("|").split("|")]
+    if len(cols) >= 5 and cols[0] == target_role:
+        print(f"{cols[1]}|{cols[2]}|{cols[4]}")
+        sys.exit(0)
+sys.exit(f"Role {target_role} not found in {mp}")
+PY
+)"
+  local runner model_id effort
+  IFS="|" read -r runner model_id effort <<< "$resolved"
+
+  local initial_prompt="Read $prompt_path and follow it.${context_prefix:+ $context_prefix}"
+  local cmd=()
+  case "$runner" in
+    claude) cmd=(claude --model "$model_id" --effort "$effort" "@$prompt_path${context_prefix:+ $context_prefix}") ;;
+    codex)  cmd=(codex -m "$model_id" -c "model_reasoning_effort=\"$effort\"" "$initial_prompt") ;;
+    gemini) cmd=(gemini -m "$model_id" -i "$initial_prompt") ;;
+    *) echo "Unsupported runner '$runner' in models.md" >&2; exit 2 ;;
+  esac
+
+  if (( print_only == 1 )); then
+    printf "%q " "${cmd[@]}"
+    printf "\n"
+    return 0
+  fi
+  exec "${cmd[@]}"
+}
+
+cmd_doctor() {
+  local target_home="$HOME"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --home) target_home="$2"; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) echo "Unknown option for doctor: $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
+
+  local fails=0
+  echo "agent-kit doctor -> $target_home"
+
+  # 1. Core files check
+  local req
+  for req in \
+    "$target_home/.agents/WORKING-STYLE.md" \
+    "$target_home/.agents/LESSONS.md" \
+    "$target_home/.agents/models.md" \
+    "$target_home/.agents/runners.md" \
+    "$target_home/.agents/machine.md" \
+    "$target_home/.agents/prompts/README.md" \
+    "$target_home/.claude/CLAUDE.md" \
+    "$target_home/.claude/agents/lead.md" \
+    "$target_home/.claude/commands/parent.md" \
+    "$target_home/.codex/AGENTS.md" \
+    "$target_home/.cursor/rules/working-style.mdc" \
+    "$target_home/.cursor/commands/parent.md" \
+    "$target_home/.gemini/GEMINI.md" \
+    "$target_home/.gemini/commands/parent.toml" \
+    "$target_home/.local/bin/agent-kit" \
+    "$target_home/.local/bin/heavy"; do
+    if [[ ! -e "$req" ]]; then
+      echo "  [FAIL] missing: $req"
+      fails=$(( fails + 1 ))
+    fi
+  done
+  (( fails == 0 )) && echo "  [PASS] core files, slash commands, and bridges present"
+
+  # 2. Broken symlink check across kit-managed directories (skip tool runtime tmp/cache dirs)
+  local broken=""
+  broken="$(find \
+    "$target_home/.agents" \
+    "$target_home/.claude/CLAUDE.md" \
+    "$target_home/.claude/LESSONS.md" \
+    "$target_home/.claude/agents" \
+    "$target_home/.claude/commands" \
+    "$target_home/.claude/skills" \
+    "$target_home/.codex/AGENTS.md" \
+    "$target_home/.cursor/rules" \
+    "$target_home/.cursor/commands" \
+    "$target_home/.gemini/GEMINI.md" \
+    "$target_home/.gemini/skills" \
+    "$target_home/.gemini/commands" \
+    -type l ! -exec test -e {} \; -print 2>/dev/null || true)"
+  if [[ -n "$broken" ]]; then
+    echo "  [FAIL] broken symlinks found:"
+    echo "$broken"
+    fails=$(( fails + 1 ))
+  else
+    echo "  [PASS] 0 broken symlinks across ~/.agents, ~/.claude, ~/.codex, ~/.cursor, and ~/.gemini"
+  fi
+
+  # 3. Guard refusal check (exit 77)
+  set +e
+  local guard_out guard_rc
+  guard_out="$(PATH="$target_home/.local/bin:$PATH" CODEX_GUARD=1 docker system prune --dry-run 2>&1)"
+  guard_rc=$?
+  set -e
+  if [[ "$guard_rc" -eq 77 && "$guard_out" == *"REFUSED"* ]]; then
+    echo "  [PASS] guard wrapper refused 'docker system prune' with exit 77"
+  else
+    echo "  [FAIL] guard wrapper expected exit 77 + REFUSED, got exit=$guard_rc ($guard_out)"
+    fails=$(( fails + 1 ))
+  fi
+
+  # 4. Git passthrough check
+  if PATH="$target_home/.local/bin:$PATH" git --version >/dev/null 2>&1; then
+    echo "  [PASS] git passthrough wrapper exited 0"
+  else
+    echo "  [FAIL] git passthrough wrapper failed"
+    fails=$(( fails + 1 ))
+  fi
+
+  # 5. heavy wrapper check
+  if PATH="$target_home/.local/bin:$PATH" heavy -- true >/dev/null 2>&1; then
+    echo "  [PASS] heavy load-guard wrapper exited 0"
+  else
+    echo "  [FAIL] heavy load-guard wrapper failed"
+    fails=$(( fails + 1 ))
+  fi
+
+  # 6. Raw <PLACEHOLDER> scan in active machine/personal config files
+  local ph_hits=""
+  ph_hits="$(grep -rnE '<[A-Z][A-Z0-9_]{2,}>' \
+    "$target_home/.agents/machine.md" \
+    "$target_home/.claude/CLAUDE.md" \
+    "$target_home/.claude/settings.json" \
+    "$target_home/.codex/config.toml" \
+    "$target_home/.codex/rules" \
+    "$target_home/.local/bin/git" \
+    "$target_home/.local/bin/docker" \
+    "$target_home/.local/bin/make" \
+    "$target_home/.local/bin/ssh" \
+    "$target_home/.local/bin/aws" 2>/dev/null || true)"
+  if [[ -n "$ph_hits" ]]; then
+    echo "  [FAIL] raw <PLACEHOLDER> tags remaining:"
+    echo "$ph_hits"
+    fails=$(( fails + 1 ))
+  else
+    echo "  [PASS] 0 raw <PLACEHOLDER> tags in installed configs and guards"
+  fi
+
+  if (( fails > 0 )); then
+    echo "doctor failed with $fails issue(s)." >&2
+    exit 1
+  fi
+  echo "All checks passed."
+}
+
+SUB="${1:-}"
+if [[ -z "$SUB" || "$SUB" == "-h" || "$SUB" == "--help" ]]; then
+  usage
+  exit 0
+fi
+shift
+
+case "$SUB" in
+  setup)     cmd_setup "$@" ;;
+  models)    cmd_models "$@" ;;
+  init)      cmd_init "$@" ;;
+  programme) cmd_programme "$@" ;;
+  start)     cmd_start "$@" ;;
+  doctor)    cmd_doctor "$@" ;;
+  *) echo "Unknown command: $SUB" >&2; usage >&2; exit 2 ;;
+esac
