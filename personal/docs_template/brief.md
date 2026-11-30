@@ -18,4 +18,4 @@ This file tells the `build` chat what to run right now.
 
 - Run until every released phase above lands or hits a real product or guard blocker.
 - Respect computer load and browser limits (`~/.agents/WORKING-STYLE.md` section 13 and `~/.agents/machine.md`).
-- Hand over automatically (`~/.agents/prompts/handover.md`) after one compaction, at 100 turns, or around 120k context tokens.
+- Hand over automatically (`~/.agents/prompts/handover.md`) when `agent-kit context` reaches `used_percentage >= 65`, after one compaction, or around 100 turns.

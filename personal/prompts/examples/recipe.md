@@ -1,4 +1,4 @@
-# Codex task 12-code: new Pay now button markup
+# Worker recipe 12-code: new Pay now button markup
 
 Read-only context: <WORKSPACE>/billfold-pay-12/pkg/mail/render.go lines 195-221, <WORKSPACE>/billfold-pay-12/pkg/mail/pay_button_test.go.
 You own only these files: pkg/mail/render.go (function BuildPayNowButton only), pkg/mail/pay_button_test.go, the vendored copies of pkg/mail/render.go under services/api/vendor and services/worker/vendor (made by the vendor command). Touch nothing else.
@@ -22,7 +22,7 @@ Make the smallest change that meets the pass lines. Nothing beyond the named fil
    PASS when: only the named files changed.
 
 ## Write the report
-File: <WORKSPACE>/tasks/codex/12-code-report.md. Include each step number, command, last 20 output lines, PASS or FAIL, diff stat, mismatches, and "Rulings taken".
+File: <WORKSPACE>/tasks/recipes/12-code-report.md. Include each step number, command, last 20 output lines, PASS or FAIL, diff stat, mismatches, and "Rulings taken".
 Write in Simplified Technical English: short active sentences, no semicolons.
 
 ## Finish

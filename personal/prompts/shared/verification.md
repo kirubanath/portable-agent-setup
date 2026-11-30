@@ -29,4 +29,4 @@ Read `./AGENTS.md` first for exact build, lint, typecheck, and test commands. Wh
 
 ## Review summary file
 
-For phase runs (`phase.md` or `lead.md`), write `tasks/phase-<id>-review-summary.md` in under 60 lines. List commits, claims proved, exact gate commands, exit codes, screenshots, and post-merge steps.
+For phase runs (`phase.md` or `lead.md`), write `tasks/phase-<id>-review-summary.md` following `~/.agents/prompts/shared/review-summary.md` before pushing the branch.

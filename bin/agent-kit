@@ -34,6 +34,8 @@ Commands:
   init [folder] [--update] [--dry-run]         Scaffold starter AGENTS.md, CLAUDE.md, and tasks/ in a repository
   programme <name> [--start]                   Create ./docs_<name>/ from ~/.agents/docs_template
   start <role> [target] [--print]              Start session, parent, build, phase, acceptance, lead, or worker
+  spawn <parent|build> <docs_dir> [options]    Spawn child or successor chat in Orca, tmux, or print fallback
+  context [--session-id ID]                    Read this session's context percentage for automatic handover
   doctor [--home DIR]                          Check guards, git passthrough, heavy wrapper, symlinks, and placeholders
 EOF
 }
@@ -133,17 +135,17 @@ if missing:
     raise SystemExit(f"models.md missing required role rows: {', '.join(missing)}")
 
 descriptions = {
-    "lead": "Owns one phase, splits it into worker recipes, checks pass lines, and hands back.",
-    "check": "Independent high-effort checker for phase landings and critical diffs.",
-    "fix": "Focused fixer for worker parts that fail recheck.",
-    "scribe": "Fast document and HTML updater for parent and build chats.",
+    "lead": ("Owns one phase, splits it into worker recipes, checks pass lines, and hands back.", '"*"'),
+    "check": ("Independent high-effort checker for phase landings and critical diffs.", '"*"'),
+    "fix": ("Focused fixer for worker parts that fail recheck.", '"*"'),
+    "scribe": ("Fast document and HTML updater for parent, build, and daily chats.", "Read, Edit, Write, Bash, Grep, Glob"),
 }
 
 agents_out = home / ".claude" / "agents"
 if not dry_run:
     agents_out.mkdir(parents=True, exist_ok=True)
 
-for role_name, desc in descriptions.items():
+for role_name, (desc, tools_spec) in descriptions.items():
     cfg = rows[role_name]
     body_path = roles_dir / f"{role_name}.md"
     body = body_path.read_text(encoding="utf-8").lstrip()
@@ -153,6 +155,7 @@ for role_name, desc in descriptions.items():
         f"description: {desc}\n"
         f"model: {cfg['model_id']}\n"
         f"effort: {cfg['effort']}\n"
+        f"tools: {tools_spec}\n"
         f"---\n\n"
     )
     out_file = agents_out / f"{role_name}.md"
@@ -623,6 +626,119 @@ PY
   exec "${cmd[@]}"
 }
 
+cmd_spawn() {
+  local role="${1:-}" docs_dir="${2:-}"
+  if [[ -z "$role" || -z "$docs_dir" || "$role" == "-h" || "$role" == "--help" ]]; then
+    echo "Usage: agent-kit spawn <parent|build> <docs_dir> [--session NAME] [--successor-of PREV] [--parent-terminal HANDLE] [--dry-run]" >&2
+    exit 2
+  fi
+  shift 2
+
+  local session_name="" successor_of="" parent_term="" dry_run=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --session) session_name="$2"; shift ;;
+      --successor-of) successor_of="$2"; shift ;;
+      --parent-terminal) parent_term="$2"; shift ;;
+      --dry-run) dry_run=1 ;;
+      *) echo "Unknown option for spawn: $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
+
+  if [[ "$role" != "parent" && "$role" != "build" ]]; then
+    echo "agent-kit spawn supports 'parent' or 'build' (got '$role')." >&2
+    exit 2
+  fi
+
+  [[ -n "$session_name" ]] || session_name="$(basename "$docs_dir")-${role}-1"
+
+  local extra="$docs_dir SESSION NAME: $session_name."
+  [[ -n "$parent_term" ]] && extra="$extra PARENT TERMINAL: $parent_term."
+  if [[ -n "$successor_of" ]]; then
+    extra="$extra SUCCESSOR OF $successor_of: run handover.md Step 3 (read $docs_dir/README.md and ledger.md STATE block, log adoption, notify, and continue immediately)."
+  fi
+
+  local launch_cmd
+  launch_cmd="$(cmd_start "$role" "$extra" --print)"
+
+  if (( dry_run == 1 )); then
+    echo "DRY_RUN session=$session_name"
+    echo "$launch_cmd"
+    return 0
+  fi
+
+  if command -v orca >/dev/null 2>&1 && { [[ -n "${ORCA_PANE_KEY:-}" ]] || orca terminal list >/dev/null 2>&1; }; then
+    local create_json term_id=""
+    create_json="$(orca terminal create --worktree "path:$PWD" --title "$session_name" --command "$launch_cmd" --json 2>/dev/null || true)"
+    if [[ -n "$create_json" ]]; then
+      term_id="$(printf '%s' "$create_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("terminalId") or d.get("id") or d.get("handle") or "")' 2>/dev/null || true)"
+    fi
+    if [[ -n "$term_id" ]]; then
+      sleep 3
+      orca terminal read --terminal "$term_id" --screen >/dev/null 2>&1 || true
+      echo "SPAWNED mode=orca session=$session_name terminal=$term_id"
+      return 0
+    fi
+  fi
+
+  if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then
+    tmux new-window -d -n "$session_name" -c "$PWD" "$launch_cmd"
+    echo "SPAWNED mode=tmux session=$session_name"
+    return 0
+  fi
+
+  echo "READY TO CLOSE ($docs_dir)"
+  echo "Session: $session_name"
+  echo "Start command: $launch_cmd"
+}
+
+cmd_context() {
+  local sid=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --session-id) sid="$2"; shift ;;
+      -h|--help) echo "Usage: agent-kit context [--session-id ID]"; exit 0 ;;
+      *) echo "Unknown option for context: $1" >&2; exit 2 ;;
+    esac
+    shift
+  done
+
+  local ctx_dir="$HOME/.agents/.runtime/context" candidate=""
+  if [[ -n "$sid" && -f "$ctx_dir/session-$sid.json" ]]; then
+    candidate="$ctx_dir/session-$sid.json"
+  elif [[ -n "${ORCA_PANE_KEY:-}" && -f "$ctx_dir/pane-${ORCA_PANE_KEY}.json" ]]; then
+    candidate="$ctx_dir/pane-${ORCA_PANE_KEY}.json"
+  elif [[ -n "${TMUX_PANE:-}" && -f "$ctx_dir/tmux-${TMUX_PANE#%}.json" ]]; then
+    candidate="$ctx_dir/tmux-${TMUX_PANE#%}.json"
+  else
+    local cur_pid="$$" depth=0
+    while [[ -n "$cur_pid" && "$cur_pid" -gt 1 && "$depth" -lt 8 ]]; do
+      if [[ -f "$ctx_dir/pid-$cur_pid.json" ]]; then
+        candidate="$ctx_dir/pid-$cur_pid.json"
+        break
+      fi
+      cur_pid="$(ps -o ppid= -p "$cur_pid" 2>/dev/null | tr -d ' ' || true)"
+      depth=$(( depth + 1 ))
+    done
+  fi
+
+  if [[ -z "$candidate" ]]; then
+    echo "used_percentage=unknown"
+    return 0
+  fi
+
+  python3 - "$candidate" <<'PY'
+import json, sys
+from pathlib import Path
+d = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+pct = d.get("used_percentage", "unknown")
+if isinstance(pct, float):
+    pct = int(round(pct))
+print(f"used_percentage={pct} model={d.get('model','')} session_id={d.get('session_id','')} source={Path(sys.argv[1]).name}")
+PY
+}
+
 cmd_doctor() {
   local target_home="$HOME"
   while [[ $# -gt 0 ]]; do
@@ -757,6 +873,8 @@ case "$SUB" in
   init)      cmd_init "$@" ;;
   programme) cmd_programme "$@" ;;
   start)     cmd_start "$@" ;;
+  spawn)     cmd_spawn "$@" ;;
+  context)   cmd_context "$@" ;;
   doctor)    cmd_doctor "$@" ;;
   *) echo "Unknown command: $SUB" >&2; usage >&2; exit 2 ;;
 esac

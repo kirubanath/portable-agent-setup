@@ -37,15 +37,20 @@ Run planning and design discussions in two passes.
 - If an approach fails mid-run, stop and make a new plan. Do not push a broken approach forward.
 - Split work into medium tasks. One task is one sitting with one checkable outcome.
 
-## 5. Subagents and context hygiene
+## 5. Subagents, specialists, and context hygiene
 
-- Keep the main chat for thinking and decisions. Send research, code search, large reads, and log checks to subagents.
+- Keep the main chat for thinking and decisions. Send research, code search, large reads (over 200 lines), and log checks to `helper` subagents.
 - Run independent subagents in parallel when a problem spans multiple areas.
 - Give one focused task to each subagent. Reference file paths instead of pasting data into the prompt.
-- Each subagent writes full output to a file and returns at most 150 words: findings, risks, open questions, and confidence.
-- When spawning a subagent or worker, look up the role in `~/.agents/models.md` and start it per `~/.agents/runners.md`.
+- Each `helper` writes full output to a file under `tasks/` and returns at most 150 words: findings, risks, open questions, and confidence.
+- Use the four shared specialist roles across sessions when applicable (`~/.agents/prompts/shared/team.md`):
+  - `scribe` (`~/.agents/roles/scribe.md`): exact `Edit`-only updates to programme docs and HTML pages with `html.parser` checks.
+  - `check` (`~/.agents/roles/check.md`): cold independent audit (`{diff, report, claims}`, zero chat history) on phase landings and critical diffs.
+  - `fix` (`~/.agents/roles/fix.md`): smallest surgical fix inside named files when a worker part or `check` fails.
+  - `lead` (`~/.agents/roles/lead.md`): background phase owner started by `build` for multi-part phases.
+- Look up target models in `~/.agents/models.md` and start child chats or subagents per `~/.agents/runners.md`.
 - Never paste logs, datasets, or full files into the chat. Read only the needed file ranges.
-- When combining large sources, extract each source in its own subagent. Report where sources agree, disagree, or stay silent.
+- When combining large sources, extract each source in its own `helper` subagent. Report where sources agree, disagree, or stay silent.
 
 ## 6. Check before done
 

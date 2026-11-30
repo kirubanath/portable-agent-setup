@@ -11,7 +11,7 @@ Follow the five-step section "For agents: install protocol" in `README.md`, endi
 
 | Path | Purpose |
 |---|---|
-| `bin/agent-kit` | Global CLI (`setup`, `models`, `init`, `programme`, `start`, `doctor`) |
+| `bin/agent-kit` | Global CLI (`setup`, `models`, `init`, `programme`, `start`, `spawn`, `context`, `doctor`) |
 | `install.sh` | Backwards-compatible wrapper that calls `bin/agent-kit` |
 | `personal/` | Symlinked into `~/.agents/`: `WORKING-STYLE.md`, `CLAUDE.md`, `LESSONS.md`, `models.md`, `runners.md`, `roles/`, `prompts/`, `docs_template/`, and 56 domain `skills/` |
 | `machine/` | Cross-platform `bin/heavy`, Claude/Codex/Cursor templates, shell `PATH` snippet, `MACHINE.md`, `DEV-MACHINE.md`, and safety guards |

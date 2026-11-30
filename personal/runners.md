@@ -1,28 +1,20 @@
 # Model family runners
 
-This file defines how to start each model family named in `~/.agents/models.md`.
+This file defines how to start top-level chats, successor chats, and subagents from `~/.agents/models.md`.
 Read `~/.agents/models.md` first to get the target role's `Family`, `Model`, `CLI alias`, and `Effort`.
 
-## 1. Start a top-level chat (`parent`, `build`, `session`, `phase`)
+## 1. Start or spawn a top-level chat (`parent`, `build`, `session`, `phase`)
 
-Prefer `agent-kit start <role> [target]`. It reads `~/.agents/models.md` and runs the matching command below automatically.
+- **Interactive in the current terminal:** run `agent-kit start <role> [target]`.
+- **Background tab for `build` or `/handover` successor:** run:
+  `agent-kit spawn <parent|build> <docs_dir> --session "<name>" [--successor-of "<prev>"] [--parent-terminal "<handle>"]`
+  `agent-kit spawn` resolves the role from `~/.agents/models.md` and opens a new Orca tab (checking its screen after 3 seconds). Without Orca, it opens a `tmux` window or prints `READY TO CLOSE` with the one-line command.
 
-When constructing the command directly:
+When building the command manually:
 
-- **`claude` family:**
-  `claude --model <CLI alias> --effort <Effort> '@~/.agents/prompts/<role>.md <ARGS>'`
-- **`codex` family:**
-  `codex -m <Model> -c model_reasoning_effort="<Effort>" "Read and follow ~/.agents/prompts/<role>.md. <ARGS>"`
-- **`gemini` family:**
-  `gemini -m <Model> -i "Read and follow ~/.agents/prompts/<role>.md. <ARGS>"`
-
-### Running inside Orca (optional)
-
-When Orca is running (`ORCA_PANE_KEY` or `orca` CLI active), open a new Orca terminal tab instead of blocking the current shell:
-
-`orca terminal create --worktree "path:<REPO_ROOT>" --title "<TITLE>" --command "<START_COMMAND>" --json`
-
-Then check the screen once with `orca terminal read --terminal <HANDLE> --screen`. When Orca is not running, give the exact one-line `<START_COMMAND>` to the owner to paste into a new terminal tab.
+- **`claude` family:** `claude --model <Model> --effort <Effort> '@~/.agents/prompts/<role>.md <ARGS>'`
+- **`codex` family:** `codex -m <Model> -c model_reasoning_effort="<Effort>" "Read ~/.agents/prompts/<role>.md and follow it. <ARGS>"`
+- **`gemini` family:** `gemini -m <Model> -i "Read ~/.agents/prompts/<role>.md and follow it. <ARGS>"`
 
 ## 2. Start a subagent or worker (`lead`, `worker`, `fix`, `check`, `scribe`, `helper`)
 
@@ -31,27 +23,27 @@ Match the target role's `Family` from `~/.agents/models.md`:
 ### Target family is `claude`
 
 - **Inside Claude Code:** use the native `Agent` tool.
-  - For `lead`, `check`, `fix`, and `scribe`, pass `subagent_type: "<role>"`. For `lead_high`, also pass `model: "opus"`.
-  - For `worker` and `helper`, pass `model: "<CLI alias>"` and attach the recipe or focused brief.
-- **From Codex, Gemini, or shell:** run non-interactive Claude in the target folder:
-  `claude -p --model <CLI alias> --effort <Effort> "Read ~/.agents/roles/<role>.md first. $(cat <BRIEF_OR_RECIPE_FILE>)"`
+  - For `lead`, `check`, `fix`, and `scribe`, always pass `subagent_type: "<role>"`. `lead` runs in the background per phase, and receives `model: "opus"` when the phase sets `thinking: high`. Never substitute `general-purpose` for these four roles.
+  - For `worker` and `helper`, pass `model: "<CLI alias>"` and provide the self-contained recipe path or read brief.
+- **From Codex, Gemini, or shell:** run non-interactive Claude in the target directory:
+  `claude -p --model <Model> --effort <Effort> "Read ~/.agents/roles/<role>.md first. Follow <BRIEF_OR_RECIPE_FILE>."`
 
 ### Target family is `codex`
 
-- **Standalone CLI (works everywhere):** write the recipe or role brief to a file under `tasks/`, then run:
-  `codex exec -m <Model> -c model_reasoning_effort="<Effort>" -C "<WORKTREE_OR_REPO>" - < "<RECIPE_FILE>"`
+- **Standalone CLI (works anywhere):** write the recipe to `tasks/recipes/<id>.md`, then run:
+  `codex exec -m <Model> -c model_reasoning_effort="<Effort>" -C "<WORKTREE_PATH>" - < "<RECIPE_FILE>"`
 - **Inside an active Orca orchestration run:**
-  `orca orchestration worker-start --spec "$(cat <RECIPE_FILE>)" --worktree "<WORKTREE_OR_REPO>" --agent codex --model "<Model>" --json`
-  Wait with one blocking call (`orca orchestration check --wait --types "worker_done,escalation,question" --timeout-ms 1800000 --json`), then release and close the terminal when finished.
+  `orca orchestration worker-start --spec "$(cat <RECIPE_FILE>)" --worktree "<WORKTREE_PATH>" --agent codex --model "<Model>" --json`
+  Wait with one blocking call (`orca orchestration check --wait --types "worker_done,escalation,question" --timeout-ms 1800000 --json`), then release the worker and close its terminal.
 
 ### Target family is `gemini`
 
-- **Inside Cursor or Gemini IDE:** use the native subagent tool with the matching Gemini model slug and point the prompt at `~/.agents/roles/<role>.md` plus the recipe file.
+- **Inside Cursor or Gemini IDE:** invoke the native subagent tool with the matching Gemini model slug and point the brief at `~/.agents/roles/<role>.md` plus the recipe path.
 - **Standalone CLI:**
-  `gemini -m <Model> -p "Read ~/.agents/roles/<role>.md first. $(cat <RECIPE_FILE>)"`
+  `gemini -m <Model> -p "Read ~/.agents/roles/<role>.md first. Follow <RECIPE_FILE>."`
 
 ## 3. Hard rules across all families
 
-- Never poll a running worker in a loop. Wait on completion or process exit.
+- Never poll a running worker in a loop. Wait on process or subagent completion.
 - Every subagent or worker writes full output to a file under `tasks/` and returns at most 150 words.
-- Close every finished worker terminal, temporary worktree, and named browser session before reporting done.
+- Close every finished worker terminal, merged temporary worktree, and named browser session before reporting done.

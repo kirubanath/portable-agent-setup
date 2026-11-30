@@ -10,7 +10,7 @@ In each invoice email with a pay link, the Pay now button is at the left, under 
 
 ## Repository
 
-- `billfold` (GitHub `example-org/billfold`). Use a new worktree off `origin/main` (3c41e07ab at 06:17 UTC on 14 May 2026). Follow the card `billfold` in `prompts/shared/repos.md`.
+- `billfold` (GitHub `example-org/billfold`). Use a new worktree off `origin/main` (3c41e07ab at 06:17 UTC on 14 May 2026) per `~/.agents/prompts/shared/worktrees.md`.
 - This phase has no migration.
 - The phase lands as one draft pull request.
 

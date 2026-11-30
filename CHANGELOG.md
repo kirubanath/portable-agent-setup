@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0, 1 December 2026
+- Complete role topology: adds `personal/prompts/shared/team.md` and wires vertical, peer, successor, and specialist (`scribe`, `check`, `fix`, `helper`) rules across all prompts and roles.
+- Concurrent-safe automatic handover: `statusline-command.sh` writes per-pane and per-session context JSON, `agent-kit context` reads each chat's own usage, and `agent-kit spawn` starts child or successor sessions across Orca, `tmux`, or fallback.
+- Restored `v1` operational safeguards: adds `shared/review-summary.md`, `companions/wait-for-lanes.md`, `companions/owner-permissions.md`, owner-script rehearsal rules, 25-minute worker drift checks, `tools:` frontmatter, and updated `examples/`.
+- Expanded `README.md` with four architecture, role-interaction, handover, and model-routing Mermaid diagrams plus full setup, check, and customization guides.
+
 ## 2.0.0, 1 December 2026
 - Global `~/.agents/` home: links prompt contracts, guides, role files, and `docs_template/` from `personal/` with zero session-start bloat.
 - Global model routing (`personal/models.md` and `personal/runners.md`): sets 100% Claude defaults (`parent` `fable` `medium`, `lead` `sonnet` `high`) with one-row CLI swaps.

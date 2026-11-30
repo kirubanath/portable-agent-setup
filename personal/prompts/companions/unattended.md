@@ -4,16 +4,19 @@ Attach alongside `~/.agents/prompts/phase.md` when the owner steps away and pre-
 
 ## Stage 1 auto-continue rule
 
-Still write the Stage 1 briefing to `tasks/stage1-brief-<slug>.md`, then proceed directly into Stage 2 **unless** any escape hatch below triggers:
+Write the full Stage 1 briefing to `tasks/stage1-brief-<slug>.md`, then continue straight into Stage 2 **unless** an escape hatch below triggers.
+Investigate technical unknowns yourself in code and logs first. Never treat an uninvestigated question as a reason to stop.
 
-- Code contradicts a core assumption in `PHASE_FILE` and changes what gets built.
+Stop cleanly at `tasks/stage1-brief-<slug>.md` only when:
+
+- Current code contradicts a core assumption in `PHASE_FILE` and changes user-visible behavior.
 - A destructive schema change or irreversible data backfill was not specified in `PHASE_FILE`.
 - Required local services or credentials are missing and block checking.
-- A task requires a user-visible product decision with two plausible outcomes.
+- A task forks into two plausible user-visible product outcomes.
 
-When an escape hatch triggers, write the exact question and recommendation to `tasks/stage1-brief-<slug>.md` and stop cleanly without guessing.
+When stopping, write the standalone question, recommendation, and exact resume command (`agent-kit start phase <PHASE_FILE>`) at the top of `tasks/stage1-brief-<slug>.md`.
 
-## Morning items and hard bounds
+## Morning review items and hard bounds
 
-- Log routine engineering calls under a **Morning review** section in `tasks/phase-<id>-review-summary.md` so the owner can scan them in two minutes.
-- Stop immediately on any guard exit `77`, never push to `main` or `master`, never deploy, and close all browser sessions and background processes before ending.
+- Record routine proxy engineering decisions under a **Morning review** section in `tasks/phase-<id>-review-summary.md`.
+- Stop immediately on any guard exit `77`, never push to `main` or `master`, never force-push, never deploy, and close all browser sessions and background jobs before ending.

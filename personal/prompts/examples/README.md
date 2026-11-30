@@ -4,9 +4,9 @@ Five filled files from one real small phase, made generic. The product is an inv
 
 | File | What it is | Written by | Read by |
 |---|---|---|---|
-| `brief.md` | The build brief: which phases run, the limits, who waits | Planning chat (`prompts/parent.md`) | Build chat (`prompts/build.md`) |
-| `phase.md` | One phase file: goal, in, out, acceptance, what is critical | Planning chat | Lead (`prompts/lead.md`) |
-| `recipe.md` | One Codex worker recipe with literal steps and pass lines | Lead | Codex worker (`prompts/workers-codex.md`) |
+| `brief.md` | The build brief: which phases run, the limits, who waits | Planning chat (`~/.agents/prompts/parent.md`) | Build chat (`~/.agents/prompts/build.md`) |
+| `phase.md` | One phase file: goal, in, out, acceptance, what is critical | Planning chat | Lead (`~/.agents/prompts/lead.md`) |
+| `recipe.md` | One worker recipe with literal steps and pass lines | Lead | Code worker (`~/.agents/prompts/shared/recipes.md`) |
 | `STATE.md` | The lead's state file part-way through the phase | Lead | A fresh lead that takes over, the build chat |
 | `check-verdict.md` | One independent verdict on the diff | Check agent | Build chat, before the push |
 
