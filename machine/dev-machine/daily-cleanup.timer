@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily cleanup report at 04:00
+
+[Timer]
+# Name your time zone, for example 04:00:00 Europe/Berlin. The machine clock is often UTC.
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

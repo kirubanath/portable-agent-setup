@@ -1,0 +1,45 @@
+check_for_update_on_startup = false
+approvals_reviewer = "auto_review"
+service_tier = "default"
+sandbox_mode = "danger-full-access"
+approval_policy = "never"
+model_reasoning_effort = "xhigh"
+model = "gpt-6.1-sol"
+personality = "pragmatic"
+
+[tui]
+screen_reader_detection_done = true
+
+[features]
+hooks = true
+js_repl = false
+memories = true
+
+[memories]
+generate_memories = true
+use_memories = true
+
+[agents]
+default_subagent_model = "gpt-6.1-sol"
+
+# Turns the guard wrappers on in every Codex shell.
+[shell_environment_policy.set]
+CODEX_GUARD = "1"
+
+# Optional. Asana MCP through mcp-remote. Put your own OAuth client file at the path below.
+[mcp_servers.asana]
+command = "npx"
+args = [
+  "-y",
+  "mcp-remote@latest",
+  "https://mcp.asana.com/v2/mcp",
+  "3334",
+  "--static-oauth-client-info",
+  "@<HOME>/.asana/mcp_oauth_client.json",
+  "--resource",
+  "https://mcp.asana.com/v2"
+]
+
+# Codex adds one entry per trusted project folder. Add yours, for example:
+# [projects."<WORKSPACE>"]
+# trust_level = "trusted"

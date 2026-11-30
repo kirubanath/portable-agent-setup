@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Daily cleanup for the dev machine. Writes ~/logs/cleanup-<date>.md.
+# Report-only unless CLEANUP_APPLY=1. Never deletes unmerged work.
+# Install: copy to ~/.local/bin/daily-cleanup, then the two systemd user units beside it.
+set -uo pipefail
+export PATH="/usr/local/go/bin:$HOME/.local/bin:$PATH"  # the user service starts without Go and ~/.local/bin
+APPLY="${CLEANUP_APPLY:-0}"
+ROOTS=("$HOME/Projects" "<WORKSPACE>")   # folders that hold git repositories with worktrees
+BASE="main"                              # <BASE_BRANCH>
+ARCHIVE="$HOME/.worktree-archive"
+mkdir -p "$HOME/logs" "$ARCHIVE"
+OUT="$HOME/logs/cleanup-$(date +%F).md"
+{
+  echo "# Cleanup report $(date '+%F %H:%M %Z')  (mode: $([ "$APPLY" = 1 ] && echo apply || echo report-only))"
+  echo; echo "## Disk"
+  df -h / | tail -1 | awk '{print "- root: " $5 " used (" $3 " of " $2 ")"}'
+  use=$(df / | tail -1 | awk '{gsub("%","",$5); print $5}')
+  [ "$use" -ge 70 ] && echo "- WARNING: disk above 70%"
+  echo; echo "## Restart"
+  if [ -f /var/run/reboot-required ]; then
+    echo "- RESTART NEEDED since $(date -r /var/run/reboot-required '+%F %H:%M %Z') for: $(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)"
+    [ "$(( ( $(date +%s) - $(date -r /var/run/reboot-required +%s) ) / 86400 ))" -ge 7 ] && echo "- WARNING: a restart has been waiting 7 days or more. Restart by hand when no agent works."
+  else
+    echo "- none needed"
+  fi
+  echo; echo "## Git worktrees merged or idle more than 14 days"
+  for top in "${ROOTS[@]}"; do
+    find "$top" -maxdepth 2 -name .git -type d 2>/dev/null | while read -r g; do
+      repo=$(dirname "$g")
+      git -C "$repo" worktree list --porcelain 2>/dev/null | awk '/^worktree /{print substr($0,10)}' | while read -r wt; do
+        [ "$wt" = "$repo" ] && continue
+        br=$(git -C "$wt" branch --show-current 2>/dev/null)
+        age=$(( ( $(date +%s) - $(git -C "$wt" log -1 --format=%ct 2>/dev/null || echo 0) ) / 86400 ))
+        merged=no; git -C "$repo" merge-base --is-ancestor "$br" "origin/$BASE" 2>/dev/null && merged=yes
+        dirty=$(git -C "$wt" status --porcelain 2>/dev/null | wc -l)
+        if [ "$merged" = yes ] || [ "$age" -gt 14 ]; then
+          echo "- $wt (branch $br, last commit ${age}d ago, merged=$merged, uncommitted files=$dirty)"
+          if [ "$APPLY" = 1 ] && [ "$merged" = yes ] && [ "$dirty" -eq 0 ]; then
+            git -C "$wt" diff "origin/$BASE...$br" > "$ARCHIVE/$(basename "$wt")-$(date +%F).patch" 2>/dev/null
+            git -C "$repo" worktree remove "$wt" && echo "  - archived and removed"
+          fi
+        fi
+      done
+    done
+  done
+  echo; echo "## Docker (items older than 7 days; build cache capped at 25 GB)"
+  docker system df 2>/dev/null | sed 's/^/    /'
+  [ "$APPLY" = 1 ] && docker system prune -f --filter until=168h 2>&1 | tail -1 | sed 's/^/- /'
+  [ "$APPLY" = 1 ] && docker builder prune -f --max-used-space 25GB 2>&1 | tail -1 | sed 's/^/- build cache cap: /'
+  echo; echo "## Go build cache (capped at 50 GB; Go itself keeps entries for 5 days)"
+  gocache=$(du -s --block-size=1G "$HOME/.cache/go-build" 2>/dev/null | cut -f1)
+  echo "- ${gocache:-0} GB"
+  if [ "$APPLY" = 1 ] && [ "${gocache:-0}" -ge 50 ]; then
+    if pgrep -u "$USER" -f "[g]o (build|test|run|vet)" >/dev/null; then echo "- a Go build is running; emptied next night"
+    else go clean -cache && echo "- emptied"; fi
+  fi
+  echo; echo "## Growing folders"
+  for d in "$HOME/.claude/projects" "$HOME/.codex/sessions" "$HOME/.cache/go-build"; do
+    echo "- $(du -sh "$d" 2>/dev/null | cut -f1) $d"
+  done
+  # Safety valve: above 80% use, empty every cache that rebuilds itself. Work, chats and data are never touched.
+  if [ "$APPLY" = 1 ] && [ "$use" -ge 80 ]; then
+    echo; echo "## Disk above 80%: rebuildable caches emptied"
+    docker builder prune -af 2>&1 | tail -1 | sed 's/^/- docker build cache: /'
+    go clean -cache 2>/dev/null && echo "- Go build cache emptied"
+    npm cache clean --force 2>/dev/null && echo "- npm cache emptied"
+    uv cache clean 2>/dev/null && echo "- uv cache emptied"
+    echo "- root now: $(df -h / | tail -1 | awk '{print $5}') used"
+  fi
+  echo; echo "## Logs older than 14 days in ~/logs"
+  find "$HOME/logs" -type f -mtime +14 2>/dev/null | sed 's/^/- /'
+  [ "$APPLY" = 1 ] && find "$HOME/logs" -type f -mtime +14 -delete
+  echo; echo "## Agent processes running more than 6 hours"
+  ps -u "$USER" -o pid=,etimes=,args= | awk '$2 > 21600 && /(claude|codex|node .*agent)/ {printf "- pid %s, %dh: %s\n", $1, $2/3600, substr($0, index($0,$3), 120)}'
+} > "$OUT" 2>&1
+echo "$OUT"

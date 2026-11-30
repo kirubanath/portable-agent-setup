@@ -1,0 +1,32 @@
+/* theme-compact — smaller and tighter, for dense reference material. */
+:root {
+  --body-font: "Inter", "Helvetica Neue", "Liberation Sans", "Arial", sans-serif;
+  --heading-font: "Inter", "Helvetica Neue", "Liberation Sans", "Arial", sans-serif;
+  --mono-font: "JetBrains Mono", "SFMono-Regular", "Menlo", "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  --body-size: 9pt;
+  --body-leading: 1.42;
+  --mono-size: 7.8pt;
+  --table-size: 8.4pt;
+  --caption-size: 8pt;
+  --h1-size: 16pt;
+  --h2-size: 12.5pt;
+  --h3-size: 10.6pt;
+  --h4-size: 9.6pt;
+
+  --fg: #1c1f23;
+  --heading-fg: #0d1117;
+  --muted-fg: #5b636e;
+  --accent: #0f766e;
+  --link: #0f766e;
+  --rule: #e1e4e8;
+  --rule-strong: #b9bfc7;
+  --code-bg: #f6f7f9;
+  --code-border: #e3e6ea;
+  --table-head-bg: #f1f4f4;
+  --table-zebra: #fafbfb;
+  --note-bg: #f2f8f7;
+  --warn-bg: #fdf6ee;
+  --warn-border: #f0e0cb;
+  --warn-accent: #b45309;
+}

@@ -1,0 +1,32 @@
+/* theme-sans — sans throughout. Matches the look of Mermaid diagrams. */
+:root {
+  --body-font: "Inter", "Helvetica Neue", "Liberation Sans", "Arial", sans-serif;
+  --heading-font: "Inter", "Helvetica Neue", "Liberation Sans", "Arial", sans-serif;
+  --mono-font: "JetBrains Mono", "SFMono-Regular", "Menlo", "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  --body-size: 10pt;
+  --body-leading: 1.6;
+  --mono-size: 8.5pt;
+  --table-size: 9.2pt;
+  --caption-size: 8.6pt;
+  --h1-size: 19pt;
+  --h2-size: 14pt;
+  --h3-size: 11.6pt;
+  --h4-size: 10.4pt;
+
+  --fg: #1c1f23;
+  --heading-fg: #0d1117;
+  --muted-fg: #5b636e;
+  --accent: #4f46e5;
+  --link: #4338ca;
+  --rule: #e1e4e8;
+  --rule-strong: #b9bfc7;
+  --code-bg: #f6f7f9;
+  --code-border: #e3e6ea;
+  --table-head-bg: #f2f3f7;
+  --table-zebra: #fafbfc;
+  --note-bg: #f5f6fe;
+  --warn-bg: #fdf6ee;
+  --warn-border: #f0e0cb;
+  --warn-accent: #b45309;
+}

@@ -1,0 +1,387 @@
+<!-- Claude Code Artifact publish: delete the doctype/html/head/body wrapper lines and keep the content; Codex/local: open as is. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[Client] [Project]</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a fixed left tab rail at desktop, top scrolling chips at phone width; one tab visible at a time; figures in a 2-up grid with a lightbox. Light only, by the owner's request. */
+:root{
+  --bg:#f6f7f8; --paper:#ffffff; --ink:#15232e; --ink-2:#4a5a66; --ink-3:#7b8893;
+  --line:#dde3e8; --line-2:#eef1f4;
+  --brand:#1f3f55; --brand-ink:#ffffff; --accent:#1b7f74;
+  --pill-green-bg:#e3f3ea; --pill-green:#1f6f45;
+  --pill-blue-bg:#e4eef8; --pill-blue:#245a8f;
+  --pill-purple-bg:#ece7f6; --pill-purple:#5a3f8f;
+  --pill-amber-bg:#fbeedb; --pill-amber:#8a5a12;
+  --pill-grey-bg:#eceff2; --pill-grey:#5b6670;
+  --warn-bg:#fff4e5; --warn:#8a5a12; --us:#1b7f74; --person:#8a5a12;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;height:100vh;overflow:auto;background:var(--paper);border-right:1px solid var(--line);padding:22px 14px 24px;display:flex;flex-direction:column;gap:4px}
+.rail .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;padding:0 10px 6px}
+.rail .name{font-weight:700;font-size:16px;padding:0 10px 14px;line-height:1.25}
+.rail button{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--ink-2);font-size:14px}
+.rail button:hover{background:var(--line-2)}
+.rail button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+.rail button .n{font:500 11px/1 var(--mono);opacity:.75;min-width:18px}
+.rail button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rail .foot{margin-top:auto;padding:14px 10px 0;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line-2)}
+main{padding:34px 40px 80px;min-width:0}
+.sheet{max-width:1080px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px solid var(--brand);padding-bottom:14px;margin-bottom:26px}
+.head .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+.head h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.head .sub{color:var(--ink-2);margin-top:4px;font-size:15px}
+.head .date{color:var(--ink-2);font-size:13px}
+section[role="tabpanel"]{display:none}
+section[role="tabpanel"].on{display:block}
+h2{font-size:21px;margin:0 0 6px;letter-spacing:-.005em;text-wrap:balance}
+h3{font-size:15.5px;margin:26px 0 8px}
+p{margin:0 0 10px;max-width:72ch}
+.lead{font-size:16px;color:var(--ink-2);max-width:76ch;margin-bottom:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:14px 0}
+.note{background:var(--line-2);border-radius:8px;padding:12px 16px;font-size:14px;color:var(--ink-2);margin:14px 0}
+.note b{color:var(--ink)}
+.callout{background:var(--warn-bg);border-left:4px solid var(--warn);border-radius:0 8px 8px 0;padding:12px 16px;font-size:14px;margin:14px 0}
+.only{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:var(--brand-ink);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.only::before{content:"";width:7px;height:7px;border-radius:50%;background:#7fd3c6}
+table{width:100%;border-collapse:collapse;background:var(--paper);font-size:14px;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:12px 0}
+thead th{background:var(--brand);color:var(--brand-ink);text-align:left;font-weight:600;font-size:13px;padding:13px 16px;letter-spacing:.01em}
+tbody td{padding:16px 16px;border-top:1px solid var(--line-2);vertical-align:top;line-height:1.55}
+tbody tr:nth-child(even) td{background:#fafbfc}
+td .k{display:block;font-size:11px;color:var(--ink-3);font-family:var(--mono);margin-bottom:2px}
+td .t{font-weight:600}
+.pill{display:inline-block;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:var(--pill-green-bg);color:var(--pill-green)}
+.pill.blue{background:var(--pill-blue-bg);color:var(--pill-blue)}
+.pill.purple{background:var(--pill-purple-bg);color:var(--pill-purple)}
+.pill.amber{background:var(--pill-amber-bg);color:var(--pill-amber)}
+.pill.grey{background:var(--pill-grey-bg);color:var(--pill-grey)}
+.foot-note{font-size:12.5px;color:var(--ink-3);margin-top:10px;max-width:none}
+/* a screen row redrawn for an example card */
+.row-demo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(120px,2fr) 56px minmax(0,1.6fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:#fafbfc;font-size:14px}
+.row-demo .who b{display:block;font-weight:600}
+.row-demo .who span{color:var(--ink-3);font-size:12.5px}
+.row-demo .bar{height:8px;border-radius:999px;background:var(--line-2);overflow:hidden}
+.row-demo .bar i{display:block;height:100%;background:var(--accent)}
+.row-demo .pct{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.row-demo .pair{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.row-demo .pair b{color:var(--ink)}
+@media (max-width:700px){.row-demo{grid-template-columns:1fr 56px}.row-demo .bar{grid-column:1/-1}.row-demo .pair{grid-column:1/-1}}
+/* timeline */
+.tl{list-style:none;margin:16px 0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:92px 16px minmax(0,1fr);gap:0 14px;align-items:start;position:relative;padding:0 0 18px}
+.tl li::before{content:"";position:absolute;left:99px;top:18px;bottom:-2px;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .day{font:600 13px/1.3 var(--mono);color:var(--ink-2);text-align:right;padding-top:2px}
+.tl .day small{display:block;font:400 11px/1.3 var(--font);color:var(--ink-3)}
+.tl .dot{width:16px;height:16px;border-radius:50%;background:var(--us);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--line);margin-top:3px}
+.tl .dot.person{background:var(--person)}
+.tl .dot.end{background:var(--ink)}
+.tl .body{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.tl .body b{display:block;font-size:14.5px}
+.tl .body span{color:var(--ink-2);font-size:13.5px}
+.who{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-left:8px;border-radius:4px;padding:1px 6px}
+.who.m{background:#e2f3f0;color:var(--us)}
+.who.p{background:var(--pill-amber-bg);color:var(--person)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:6px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+/* figures */
+.figs{display:grid;grid-template-columns:1fr;gap:22px;margin:14px 0 6px}
+.figs.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure button{all:unset;display:block;width:100%;cursor:zoom-in;background:#eef1f4}
+figure img{display:block;width:100%;height:auto}
+figure.mail img{background:#eef1f4}
+figcaption{padding:10px 14px 12px;font-size:13.5px;color:var(--ink-2);display:flex;justify-content:space-between;gap:12px}
+figcaption .sz{font:400 11.5px/1.6 var(--mono);color:var(--ink-3);white-space:nowrap}
+.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line-2)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);font:600 12px/24px var(--mono);width:24px;height:24px;border-radius:50%;background:var(--line-2);text-align:center;color:var(--ink-2)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.kv{display:grid;grid-template-columns:220px minmax(0,1fr);gap:6px 14px;font-size:14px}
+.kv dt{color:var(--ink-3)}
+.kv dd{margin:0}
+/* task cards: one task a reader can approve on its own, same labels in the same order on every card */
+.task{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:16px 20px 14px;margin:12px 0}
+.task.green{border-left-color:var(--pill-green)}
+.task.blue{border-left-color:var(--pill-blue)}
+.task.purple{border-left-color:var(--pill-purple)}
+.task.amber{border-left-color:var(--pill-amber)}
+.task .ttl{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.task .ttl .n{font:600 12px/1 var(--mono);color:var(--accent)}
+.task .ttl b{font-size:16px}
+.task p{margin:0 0 8px;max-width:none;font-size:14.5px}
+.task p b{font-weight:600}
+.task .size{border-top:1px solid var(--line-2);margin-top:10px;padding-top:10px;font-size:13.5px;color:var(--ink-2)}
+.task .size b{color:var(--ink)}
+.eyebrow-s{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+.rules{list-style:none;margin:10px 0;padding:0}
+.rules li{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:8px 16px;padding:10px 0;border-top:1px solid var(--line-2);font-size:14px}
+.rules li:first-child{border-top:0}
+.rules li b{font-weight:600}
+.rules li span{color:var(--ink-2)}
+pre.json{background:#f3f5f7;border:1px solid var(--line);border-radius:8px;padding:14px 16px;font:12.5px/1.55 var(--mono);overflow-x:auto;margin:10px 0;color:var(--ink)}
+pre.json .m{color:var(--ink-3);font-style:italic}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:10px 0;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}
+.q .num{font:600 13px/28px var(--mono);width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;text-align:center}
+.q .title{font-size:15px;font-weight:600;margin:4px 0 6px;line-height:1.35}
+.q .ctx{color:var(--ink-2);font-size:14px;margin:0 0 10px;max-width:none}
+.q .opts{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.q .opts li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;color:var(--ink-2);font-size:14px}
+.q .opts li b{color:var(--ink);font-weight:600}
+.q .rec{font-size:14px;color:var(--ink);border-top:1px solid var(--line-2);padding-top:10px;max-width:none}
+.q .rec b{font-weight:600}
+.pager{display:flex;justify-content:space-between;margin-top:34px;padding-top:16px;border-top:1px solid var(--line)}
+.pager button{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0}
+.pager button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.apx{background:var(--paper);border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:0 18px}
+.apx summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:15px;list-style:none}
+.apx summary::before{content:"+";display:inline-block;width:18px;color:var(--accent)}
+.apx[open] summary::before{content:"\2212"}
+.apx[open]{padding-bottom:14px}
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(16,24,32,.88);display:none;align-items:flex-start;justify-content:center;padding:56px 28px 70px;z-index:50;overflow:auto}
+.lb.on{display:flex}
+.lb img{display:block;max-width:min(100%,1440px);height:auto;border-radius:6px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lb .cap{position:fixed;left:0;right:0;bottom:0;text-align:center;color:#fff;font-size:14px;padding:14px 24px;background:rgba(16,24,32,.9)}
+.lb .x{position:fixed;top:14px;right:18px;all:unset;color:#fff;font-size:28px;cursor:pointer;line-height:1;padding:6px 10px}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px;gap:6px}
+  .rail .eyebrow,.rail .name,.rail .foot{display:none}
+  .rail button{white-space:nowrap;padding:7px 10px;font-size:13px}
+  main{padding:22px 16px 60px}
+  .tl li{grid-template-columns:70px 16px minmax(0,1fr)}
+  .tl li::before{left:77px}
+  .kv{grid-template-columns:1fr}
+  .rules li{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){ .rail button{transition:background .12s} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <nav class="rail" role="tablist" aria-label="Sections">
+    <div class="eyebrow">[Company] / [Document type]</div>
+    <div class="name">[Client] [Project]<br><span style="font-weight:400;color:var(--ink-2)">[Scope, version]</span></div>
+    <button role="tab" data-tab="overview" aria-selected="true"><span class="n">01</span>Overview</button>
+    <!-- The next three tabs (How it works, Key screens, Appendix) are included only when the owner asks for the full page. Otherwise delete these three buttons and their three sections below. -->
+    <button role="tab" data-tab="flow"><span class="n">02</span>How it works</button>
+    <button role="tab" data-tab="screens"><span class="n">03</span>Key screens</button>
+    <button role="tab" data-tab="appendix"><span class="n">04</span>Appendix</button>
+    <div class="foot">[Date]<br>[One line on the data shown, e.g. sample records and figures.]</div>
+  </nav>
+
+  <main>
+    <div class="sheet">
+      <div class="head">
+        <div>
+          <div class="eyebrow">[Company] / [Document type]</div>
+          <h1>[Client] [Project]</h1>
+          <div class="sub">[Scope, version] plan for approval</div>
+        </div>
+        <div class="date">[Date]</div>
+      </div>
+
+      <!-- 01 OVERVIEW -->
+      <section id="tab-overview" role="tabpanel" class="on">
+        <h2>What was asked</h2>
+        <p class="lead">[One-sentence summary of what was asked.] [One sentence on who it is for and what changes for them.]</p>
+        <p><span class="only">[Who sees this, e.g. one team's logins only]</span></p>
+
+        <!-- Stage 1 scoping / Today availability table. Current-availability pill words are fixed: Already available (green), Partly available (amber), To build (blue), Needs an answer first (grey), Future work (grey). A cell is one or two sentences under about 35 words, "what is there. To add: what is needed."; no cross-references; proof, counts and line numbers stay in plan.md. Scope sits in the small line above the item name. -->
+        <div class="tbl"><table>
+          <thead><tr><th style="width:26%">Item</th><th style="width:18%">Today</th><th>What is needed</th><th style="width:14%">Code + tests*</th></tr></thead>
+          <tbody>
+            <tr><td><span class="k">01 · [every company | one unit]</span><span class="t">[Item name]</span></td><td><span class="pill green">Already available</span></td><td>[What the product does today, one sentence. What, if anything, to add.]</td><td>0 new lines</td></tr>
+            <tr><td><span class="k">02 · [scope]</span><span class="t">[Item name]</span></td><td><span class="pill amber">Partly available</span></td><td>[What exists. What to add, one sentence.]</td><td>[low]-[high]</td></tr>
+            <tr><td><span class="k">03 · [scope]</span><span class="t">[Item name]</span></td><td><span class="pill blue">To build</span></td><td>[What to build, one or two sentences.]</td><td>[low]-[high]</td></tr>
+            <tr><td><span class="k">04 · [scope]</span><span class="t">[Item name]</span></td><td><span class="pill grey">Needs an answer first</span></td><td>[What blocks it, and which question unblocks it.]</td><td>[low]-[high]</td></tr>
+          </tbody>
+        </table></div>
+        <div class="note"><b>[Total in one line, and the proposed order.]</b> [One line on the largest item.]</div>
+        <p class="foot-note">*Approximate handwritten lines added or materially changed, including automated tests. Generated and third-party code are excluded. Planning ranges, not delivery-time estimates.</p>
+
+        <!-- Numbers go here, in one example card, never in the table or the questions. One real person or record: redraw the row as the screen shows it (same words and abbreviations as the product's formatter), then each figure explained in one sentence, then how to verify. Delete when the page has no figures. -->
+        <h3>One [person]'s row on the [screen], and what the numbers mean</h3>
+        <div class="card">
+          <p>[Whose row, which screen and month, read at what time.] [How to open the same screen and compare.]</p>
+          <div class="row-demo" aria-label="How the row reads on screen">
+            <div class="who"><b>[Name]</b><span>[Team · n customers]</span></div>
+            <div class="bar"><i style="width:2.2%"></i></div>
+            <div class="pct">[2.2%]</div>
+            <div class="pair"><b>[₹11.46L]</b> of [₹5.1Cr collectible]</div>
+          </div>
+          <dl class="kv" style="margin-top:14px">
+            <dt>[First figure as shown]</dt><dd>[Where it comes from, one sentence, with the exact amount.]</dd>
+            <dt>[Second figure as shown]</dt><dd>[What it is made of, one sentence.]</dd>
+            <dt>[The percentage]</dt><dd>[What divided by what.]</dd>
+          </dl>
+          <p style="margin-top:12px">[One or two sentences on what the numbers show, and what the reader should send back if their screen differs.]</p>
+        </div>
+
+        <!-- Decide, then ask: the rules the build follows, one row per item, two or three sentences. Split a long item into two rows. Everything here is decided as the owner's proxy; the question cards below hold only what the client alone can answer. -->
+        <h3>How each item will work</h3>
+        <p>These are the rules we will build to, decided from what the product does today. Say so if any of them is wrong.</p>
+        <div class="card">
+          <ul class="rules">
+            <li><b>01 · [Item]</b><span>[The rule in two or three sentences.]</span></li>
+            <li><b>02 · [Item]</b><span>[The rule.]</span></li>
+          </ul>
+        </div>
+
+        <h3>What does not change</h3>
+        <div class="two">
+          <div class="card"><b>[The other unit or company]</b><p style="margin-top:4px">[One or two sentences.]</p></div>
+          <div class="card"><b>Your product words</b><p style="margin-top:4px">[Which names stay; which words are new.]</p></div>
+          <div class="card"><b>[Whatever else the reader may fear is affected]</b><p style="margin-top:4px">[One or two sentences.]</p></div>
+        </div>
+
+        <h3>[Three] questions before the build</h3>
+        <p>Everything else above is decided unless you object. These need an answer from you.</p>
+        <p>[Say once which questions are whose, e.g. "Questions 4 and 5 are for us to confirm with you; the rest are yours."]</p>
+        <!-- A question card: title, one line of context (optional), options as a list (optional), the recommendation on its own line. At most one figure, and only when it changes the choice. -->
+        <div class="q"><div class="num">1</div><div><div class="title">[Question, stated so it stands alone.]</div><p class="ctx">[One or two sentences of context the reader needs.]</p><ul class="opts"><li><b>A</b><span>[What happens in practice.]</span></li><li><b>B</b><span>[What happens in practice.]</span></li></ul><div class="rec"><b>Recommendation: [option].</b> [Reason.]</div></div></div>
+        <div class="q"><div class="num">2</div><div><div class="title">[A proposal to confirm, with no options.]</div><p class="ctx">[The proposal in two or three sentences.]</p><div class="rec"><b>Recommendation: accept.</b> [Reason.]</div></div></div>
+        <div class="pager"><span></span><button data-go="flow">Next: How it works →</button></div>
+      </section>
+
+      <!-- Stage 2 delivery-readiness shape: use a summary with Task, Delivery readiness, What is needed, Code + tests. Its readiness labels describe remaining work, not Today availability. After the Overview table, one tab per readiness group (Already available, Well-defined work, Design and validation needed, Awaiting dependencies, Future work) holding task cards with the same labels in the same order. Copy this shell per group. -->
+      <!--
+      <section id="tab-ready" role="tabpanel">
+        <div class="eyebrow-s">01 / Available capabilities and defined scope</div>
+        <h2>Available and well-defined work</h2>
+        <h3>Already available</h3>
+        <div class="task green">
+          <div class="ttl"><span class="n">01</span><b>[Task]</b></div>
+          <p><b>Asked:</b> [What was asked, one sentence.]</p>
+          <p><b>Delivery position:</b> [What the product does today, where, since when.]</p>
+          <div class="size"><b>Engineering size:</b> 0 new lines for this request.</div>
+        </div>
+        <h3>Well-defined work</h3>
+        <div class="task blue">
+          <div class="ttl"><span class="n">02</span><b>[Task]</b></div>
+          <p><b>Asked:</b> [One sentence.]</p>
+          <p><b>Build:</b> [What will be built, two to four sentences, in the product's words.]</p>
+          <p><b>Rules to confirm:</b> [Only when a rule is a proposal.]</p>
+          <p><b>Delivery coverage:</b> [What the estimate includes.]</p>
+          <div class="size"><b>Engineering size:</b> [low]-[high] lines including automated tests. [One clause on the kind of work.]</div>
+        </div>
+      </section>
+      -->
+
+      <!-- An evidence tab is allowed at Stage 1 when a question turns on data: show the real record as received (pre.json, masked where signed or personal), then the same record as a field table, then the one thing the reader must answer. -->
+      <!--
+      <section id="tab-evidence" role="tabpanel">
+        <h2>[What this evidence is]</h2>
+        <p class="lead">[What the reader will see and the one thing we need from them.]</p>
+        <h3>[One record as received]</h3>
+        <p>[Which record, when read, what is masked.]</p>
+<pre class="json">{
+  "field": "value",
+  "signed_link": "<span class="m">https://… (signed link, masked)</span>"
+}</pre>
+        <h3>The same record, field by field</h3>
+        <div class="tbl"><table>
+          <thead><tr><th style="width:26%">Field</th><th>What it holds</th><th style="width:22%">[Product] uses it for</th></tr></thead>
+          <tbody><tr><td><code>field</code></td><td>[Meaning]</td><td>[Use, or Not used]</td></tr></tbody>
+        </table></div>
+        <div class="note"><b>What we need from you:</b> [one line].</div>
+      </section>
+      -->
+
+      <!-- The three tabs below are included only when the owner asks for the full page. -->
+
+      <!-- 02 HOW IT WORKS -->
+      <section id="tab-flow" role="tabpanel">
+        <h2>How it works</h2>
+        <p class="lead">[One or two sentences on the flow and how its days are counted.]</p>
+        <ul class="tl">
+          <li><div class="day">[Day 0]<small>[label]</small></div><div class="dot"></div><div class="body"><b>[Step name] <span class="who m">[System]</span></b><span>[What happens.]</span></div></li>
+          <li><div class="day">[Day n]</div><div class="dot person"></div><div class="body"><b>[Step name] <span class="who p">Person</span></b><span>[What the person does.]</span></div></li>
+          <li><div class="day">[Day n]</div><div class="dot end"></div><div class="body"><b>[Last step] <span class="who m">[System]</span></b><span>[What happens.]</span></div></li>
+        </ul>
+        <div class="legend"><span><i style="background:var(--us)"></i>[System] does it</span><span><i style="background:var(--person)"></i>A person does it</span><span><i style="background:var(--ink)"></i>Last step</span></div>
+
+        <h3>Rules that hold on every step</h3>
+        <ol class="steps">
+          <li><div><b>[Rule.]</b> [One line of detail.]</div></li>
+          <li><div><b>[Rule.]</b> [One line of detail.]</div></li>
+        </ol>
+        <div class="pager"><button data-go="overview">← Overview</button><button data-go="screens">Next: Key screens →</button></div>
+      </section>
+
+      <!-- 03 KEY SCREENS -->
+      <section id="tab-screens" role="tabpanel">
+        <h2>Key screens</h2>
+        <p class="lead">[How many screens, in what order, as which role sees them.]</p>
+        <div class="figs two" data-figs="key"></div>
+        <div class="pager"><button data-go="flow">← How it works</button><button data-go="appendix">Next: Appendix →</button></div>
+      </section>
+
+      <!-- 04 APPENDIX -->
+      <section id="tab-appendix" role="tabpanel">
+        <h2>Appendix</h2>
+        <p class="lead">[Every other screen and detail, grouped. Open a group when a question comes up.]</p>
+        <details class="apx"><summary>[Group name]</summary>
+          <div class="figs two" data-figs="apx_group"></div>
+          <ol class="steps">
+            <li><div><b>[Point.]</b> [One line of detail.]</div></li>
+          </ol>
+        </details>
+        <div class="pager"><button data-go="screens">← Key screens</button><span></span></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Enlarged screen"><button class="x" id="lbx" aria-label="Close">×</button><img id="lbimg" alt=""><div class="cap" id="lbcap"></div></div>
+
+<script>
+// Screens per tab: file (under img/), caption, capture size. kind: 'tall' or 'mail' is optional.
+const SCREENS = {
+  key: [
+    {file:'[file-name].png', cap:'1 · [What this screen shows.]', size:'[width] × [height]'},
+    {file:'[file-name].png', cap:'2 · [What this screen shows.]', size:'[width] × [height]'}
+  ],
+  apx_group: []
+};
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(id){
+  tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===id)));
+  document.querySelectorAll('[role=tabpanel]').forEach(s=>s.classList.toggle('on',s.id==='tab-'+id));
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+  window.scrollTo({top:0});
+}
+tabs.forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+const start=(location.hash||'').slice(1); if(start&&tabs.some(t=>t.dataset.tab===start)) show(start);
+for(const [key,list] of Object.entries(SCREENS)){
+  const host=document.querySelector(`[data-figs="${key}"]`); if(!host) continue;
+  for(const s of list){
+    const f=document.createElement('figure'); if(s.kind) f.classList.add(s.kind);
+    f.innerHTML=`<button type="button" aria-label="Enlarge: ${s.cap}"><img loading="lazy" src="img/${s.file}" alt="${s.cap}"></button><figcaption><span>${s.cap}</span><span class="sz">${s.size||''}</span></figcaption>`;
+    f.querySelector('button').addEventListener('click',()=>{lbimg.src='img/'+s.file;lbimg.alt=s.cap;lbcap.textContent=s.cap+(s.size?' · '+s.size:'');lb.classList.add('on')});
+    host.appendChild(f);
+  }
+}
+const lb=document.getElementById('lb'),lbimg=document.getElementById('lbimg'),lbcap=document.getElementById('lbcap');
+document.getElementById('lbx').addEventListener('click',()=>lb.classList.remove('on'));
+lb.addEventListener('click',e=>{if(e.target===lb)lb.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Copy to ~/.config/systemd/user/. Then: systemctl --user enable --now daily-cleanup.timer
+[Unit]
+Description=Daily cleanup report
+
+[Service]
+Type=oneshot
+# Acting mode. Remove the next line for report-only.
+Environment=CLEANUP_APPLY=1
+ExecStart=%h/.local/bin/daily-cleanup

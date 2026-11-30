@@ -1,0 +1,11 @@
+# Guard rules. Codex runs without a sandbox, so these commands are forbidden for every Codex session.
+# Pushing, merging, deploying and anything on staging or production stay with the owner or the Claude orchestrator.
+# Prefix rules match the leading words only. Install as ~/.codex/rules/guard.rules
+prefix_rule(pattern=["git", ["push", "stash"]], decision="forbidden")
+prefix_rule(pattern=["gh", "pr", "merge"], decision="forbidden")
+prefix_rule(pattern=["glab"], decision="forbidden")
+prefix_rule(pattern=["ssh", ["<PROD_HOST>", "<STAGING_HOST>"]], decision="forbidden")
+prefix_rule(pattern=["aws", "ssm"], decision="forbidden")
+prefix_rule(pattern=["docker", "volume", ["rm", "prune"]], decision="forbidden")
+prefix_rule(pattern=["docker", "system", "prune"], decision="forbidden")
+prefix_rule(pattern=["make", ["teardown", "db-reset"]], decision="forbidden")

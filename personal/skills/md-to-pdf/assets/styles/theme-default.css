@@ -1,0 +1,32 @@
+/* theme-default — serif body, sans headings. Reads like a report. */
+:root {
+  --body-font: "Charter", "Bitstream Charter", "Georgia", "Liberation Serif", "Times New Roman", serif;
+  --heading-font: "Inter", "Helvetica Neue", "Liberation Sans", "Arial", sans-serif;
+  --mono-font: "JetBrains Mono", "SFMono-Regular", "Menlo", "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  --body-size: 10.5pt;
+  --body-leading: 1.55;
+  --mono-size: 8.6pt;
+  --table-size: 9.4pt;
+  --caption-size: 8.8pt;
+  --h1-size: 20pt;
+  --h2-size: 14.5pt;
+  --h3-size: 12pt;
+  --h4-size: 10.8pt;
+
+  --fg: #17191c;
+  --heading-fg: #0f1419;
+  --muted-fg: #5b636e;
+  --accent: #2b6cb0;
+  --link: #1a5fb4;
+  --rule: #d9dee3;
+  --rule-strong: #b6bec7;
+  --code-bg: #f7f8fa;
+  --code-border: #e4e8ec;
+  --table-head-bg: #f1f4f7;
+  --table-zebra: #fafbfc;
+  --note-bg: #f5f8fb;
+  --warn-bg: #fdf6ee;
+  --warn-border: #f0e0cb;
+  --warn-accent: #b45309;
+}

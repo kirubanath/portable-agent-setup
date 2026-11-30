@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Usage: scripts/heavy [--alone] -- <command> [args]
+# Waits until the machine has room, then runs the command and returns its exit code.
+# Room means: available memory above HEAVY_MEM_FLOOR_GB (default 4) and
+# the 1-minute load below HEAVY_LOAD_MAX (default: the core count).
+# --alone takes the lock for itself: it waits for every other heavy job, and blocks new ones.
+# Without --alone the job shares the lock with other heavy jobs.
+set -u
+alone=0
+if [ "${1:-}" = "--alone" ]; then alone=1; shift; fi
+if [ "${1:-}" != "--" ] || [ $# -lt 2 ]; then
+  echo "usage: heavy [--alone] -- <command> [args]" >&2
+  exit 2
+fi
+shift
+: "${HEAVY_MEM_FLOOR_GB:=4}"
+: "${HEAVY_LOAD_MAX:=$(nproc)}"
+: "${HEAVY_LOCK:=${TMPDIR:-/tmp}/heavy-job.lock}"
+: "${HEAVY_POLL_SECONDS:=15}"
+: "${HEAVY_LOCK_TRIES:=120}"
+: "${HEAVY_ROOM_TRIES:=240}"
+
+room() {
+  local available load
+  available=$(free -g | awk '/^Mem:/ {print $7}')
+  read -r load _ < /proc/loadavg
+  awk -v a="$available" -v l="$load" -v mf="$HEAVY_MEM_FLOOR_GB" -v lm="$HEAVY_LOAD_MAX" \
+    'BEGIN {exit !(a > mf && l < lm)}'
+}
+
+exec 9>>"$HEAVY_LOCK"
+mode=-s
+[ "$alone" = 1 ] && mode=-x
+tries=0
+until flock "$mode" -n 9; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge "$HEAVY_LOCK_TRIES" ]; then echo "HEAVY-LOCK-TIMEOUT"; exit 1; fi
+  sleep "$HEAVY_POLL_SECONDS"
+done
+
+tries=0
+until room; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge "$HEAVY_ROOM_TRIES" ]; then echo "HEAVY-ROOM-TIMEOUT"; exit 1; fi
+  free -g
+  uptime
+  sleep "$HEAVY_POLL_SECONDS"
+done
+
+"$@"
+status=$?
+echo "HEAVY-EXIT=$status"
+exit "$status"
