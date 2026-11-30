@@ -1,0 +1,6 @@
+---
+description: Personal working style and cross-project lessons
+alwaysApply: true
+---
+
+Follow `<HOME>/.claude/CLAUDE.md` and `<HOME>/.claude/LESSONS.md` in every session unless a project `AGENTS.md` or `CLAUDE.md` overrides a specific rule.

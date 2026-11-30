@@ -3,7 +3,7 @@
 # By default it never replaces a file that you already have. Add --update to overwrite kit-owned files and skills.
 #
 #   ./install.sh personal            your rules, skills and agent roles   -> ~/.claude, ~/.agents
-#   ./install.sh machine             Claude and Codex settings and guards -> ~/.claude, ~/.codex, ~/.local/bin
+#   ./install.sh machine             Claude, Codex, Cursor and guards     -> ~/.claude, ~/.codex, ~/.cursor, ~/.local/bin
 #   ./install.sh project <folder>    prompts, templates and task files    -> <folder>
 #
 # Options:  --apply   copy the files (without it, nothing changes)
@@ -95,7 +95,7 @@ link_orca_profiles() {
   local prof
   for prof in "$orca_base"/*; do
     [ -d "$prof" ] && [ -f "$prof/profile.json" ] && [ -d "$prof/home" ] || continue
-    echo "  orca link   $prof/home/{LESSONS.md,agents}"
+    echo "  orca link   $prof/home/{LESSONS.md,agents,skills}"
     if [ "$APPLY" = 1 ]; then
       ln -sfn "$TARGET_HOME/.claude/LESSONS.md" "$prof/home/LESSONS.md"
       rm -rf "$prof/home/agents"
@@ -103,6 +103,41 @@ link_orca_profiles() {
       ln -sfn "$TARGET_HOME/.claude/skills" "$prof/home/skills"
     fi
   done
+}
+
+# sync_orca_machine: copy statusline and settings into active macOS Orca Claude profiles
+sync_orca_machine() {
+  local orca_base="$TARGET_HOME/Library/Application Support/orca/claude-profiles"
+  [ -d "$orca_base" ] || return 0
+  local prof
+  for prof in "$orca_base"/*; do
+    [ -d "$prof" ] && [ -f "$prof/profile.json" ] && [ -d "$prof/home" ] || continue
+    echo "  orca sync   $prof/home/{settings.json,statusline-command.sh}"
+    if [ "$APPLY" = 1 ]; then
+      [ -f "$TARGET_HOME/.claude/settings.json" ] && cp "$TARGET_HOME/.claude/settings.json" "$prof/home/settings.json"
+      if [ -f "$TARGET_HOME/.claude/statusline-command.sh" ]; then
+        cp "$TARGET_HOME/.claude/statusline-command.sh" "$prof/home/statusline-command.sh"
+        chmod 755 "$prof/home/statusline-command.sh"
+      fi
+    fi
+  done
+}
+
+# put_cursor_rule: install Cursor global rule with TARGET_HOME substituted
+put_cursor_rule() {
+  local dst="$TARGET_HOME/.cursor/rules/working-style.mdc"
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    if [ "$UPDATE" = 0 ]; then
+      KEPT=$((KEPT + 1)); echo "  kept yours  $dst"; return
+    fi
+    UPDATED=$((UPDATED + 1)); echo "  updated     $dst"
+  else
+    NEW=$((NEW + 1)); echo "  new         $dst"
+  fi
+  if [ "$APPLY" = 1 ]; then
+    mkdir -p "$(dirname "$dst")"
+    sed "s|<HOME>|$TARGET_HOME|g" "$KIT/machine/cursor/working-style.mdc" > "$dst"
+  fi
 }
 
 case "$LAYER" in
@@ -125,6 +160,8 @@ case "$LAYER" in
     for g in git docker make ssh aws; do
       put "$KIT/machine/codex/guards/$g" "$TARGET_HOME/.local/bin/$g" 755
     done
+    put_cursor_rule
+    sync_orca_machine
     echo "  Then do the steps in machine/MACHINE.md: tools, MCP servers, plugins, placeholders."
     ;;
   project)

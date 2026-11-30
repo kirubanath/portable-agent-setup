@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0, 30 November 2026
+- Agent-executable onboarding: `README.md` adds quick-start prompts and a six-step install and check protocol so any coding agent can set up a computer or project from `README.md` alone.
+- Root `AGENTS.md` and `CLAUDE.md`: adds repository instructions for onboarding and kit maintenance.
+- `machine/MACHINE.md` and `install.sh`: adds side-by-side macOS (`brew`) and Linux (`apt`) install commands, installs `~/.cursor/rules/working-style.mdc`, syncs active macOS Orca profiles, and supports `CODEX_FORBIDDEN_SSH_REGEX` in `machine/codex/guards/ssh`.
+
 ## 1.2.0, 30 November 2026
 - Cross-platform macOS and Linux support: `machine/codex/guards/*` resolve the underlying binary on `PATH` dynamically instead of hard-coding `/usr/bin`, and `machine/shell-profile-snippet.sh` sets `en_US.UTF-8` on macOS and `C.UTF-8` on Linux.
 - `install.sh`: adds `--update` to refresh existing files and skills in place, and wires `LESSONS.md` and `agents/` into active macOS Orca Claude profiles when present.
