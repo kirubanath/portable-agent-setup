@@ -44,18 +44,19 @@ flowchart TB
 
 | Folder | What is in it | Start with |
 |---|---|---|
-| `personal/` | My working rules (`CLAUDE.md`), 111 lessons (`LESSONS.md`), 53 skills, 4 agent roles | `personal/CLAUDE.md` |
-| `machine/` | Claude Code settings, status line, Codex config, the guards that stop a worker from a push or a deploy, the tool list, MCP servers, plugins, and the always-on dev machine guide (`machine/DEV-MACHINE.md`) | `machine/MACHINE.md` |
+| `personal/` | My working rules (`CLAUDE.md`), 111 lessons (`LESSONS.md`), 58 skills, 4 agent roles | `personal/CLAUDE.md` |
+| `machine/` | Claude Code settings, status line, Codex config and worker guards. Also holds the tool list, MCP servers, plugins and `machine/DEV-MACHINE.md` | `machine/MACHINE.md` |
 | `project/` | The prompt contracts, the shared guides, the programme folder template, the task files, the starter `AGENTS.md` | `project/HOW-IT-WORKS.md` |
 
 ## Install
 
-The installer shows its plan first. It copies only with `--apply`. It never replaces a file that is already there.
+The installer shows its plan first. It copies only with `--apply`. By default it never replaces a file that is already there. Add `--update` to overwrite kit-owned files and skills.
 
 ```bash
-./install.sh personal                 # show the plan
-./install.sh personal --apply         # rules, lessons, skills, agent roles
-./install.sh machine --apply          # settings, status line, Codex config and guards
+./install.sh personal                   # show the plan
+./install.sh personal --apply           # rules, lessons, skills, agent roles
+./install.sh personal --update --apply  # refresh existing rules and skills from the kit
+./install.sh machine --apply            # settings, status line, Codex config and guards
 ./install.sh project ~/my-project --apply
 ```
 

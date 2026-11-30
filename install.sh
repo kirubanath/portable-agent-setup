@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # Installs the kit. It shows the plan by default. Add --apply to copy the files.
-# It never replaces a file that you already have. It reports "kept yours" and moves on.
+# By default it never replaces a file that you already have. Add --update to overwrite kit-owned files and skills.
 #
 #   ./install.sh personal            your rules, skills and agent roles   -> ~/.claude, ~/.agents
 #   ./install.sh machine             Claude and Codex settings and guards -> ~/.claude, ~/.codex, ~/.local/bin
 #   ./install.sh project <folder>    prompts, templates and task files    -> <folder>
 #
 # Options:  --apply   copy the files (without it, nothing changes)
+#           --update  replace existing files and skills from the kit
 #           --home D  use D in place of your home folder (for a test)
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APPLY=0
+UPDATE=0
 TARGET_HOME="$HOME"
 ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1 ;;
+    --update) UPDATE=1 ;;
     --home) TARGET_HOME="$2"; shift ;;
     -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) ARGS+=("$1") ;;
@@ -24,17 +27,22 @@ while [ $# -gt 0 ]; do
   shift
 done
 LAYER="${ARGS[0]:-}"
-NEW=0; KEPT=0
+NEW=0; UPDATED=0; KEPT=0
 
 # put <source file> <target file> [mode]
 put() {
   local src="$1" dst="$2" mode="${3:-}"
   if [ -e "$dst" ] || [ -L "$dst" ]; then
-    KEPT=$((KEPT + 1)); echo "  kept yours  $dst"; return
+    if [ "$UPDATE" = 0 ]; then
+      KEPT=$((KEPT + 1)); echo "  kept yours  $dst"; return
+    fi
+    UPDATED=$((UPDATED + 1)); echo "  updated     $dst"
+  else
+    NEW=$((NEW + 1)); echo "  new         $dst"
   fi
-  NEW=$((NEW + 1)); echo "  new         $dst"
   if [ "$APPLY" = 1 ]; then
     mkdir -p "$(dirname "$dst")"
+    rm -f "$dst"
     cp "$src" "$dst"
     if [ -n "$mode" ]; then chmod "$mode" "$dst"; fi
   fi
@@ -54,17 +62,47 @@ put_skill() {
   name="$(basename "$src")"
   dst="$TARGET_HOME/.agents/skills/$name"
   link="$TARGET_HOME/.claude/skills/$name"
-  if [ -L "$dst" ] && [ ! -e "$dst" ]; then
-    KEPT=$((KEPT + 1)); echo "  dangling link, kept  $dst"
-  elif [ -e "$dst" ]; then
-    KEPT=$((KEPT + 1)); echo "  kept yours  $dst"
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    if [ "$UPDATE" = 0 ]; then
+      KEPT=$((KEPT + 1)); echo "  kept yours  $dst"
+    else
+      UPDATED=$((UPDATED + 1)); echo "  updated     $dst"
+      if [ "$APPLY" = 1 ]; then
+        rm -rf "$dst"
+        mkdir -p "$(dirname "$dst")"
+        cp -a "$src" "$dst"
+      fi
+    fi
   else
     NEW=$((NEW + 1)); echo "  new         $dst"
     if [ "$APPLY" = 1 ]; then mkdir -p "$(dirname "$dst")"; cp -a "$src" "$dst"; fi
   fi
-  if [ ! -e "$link" ] && [ ! -L "$link" ] && [ "$APPLY" = 1 ]; then
-    mkdir -p "$(dirname "$link")"; ln -s "$dst" "$link"
+  if [ "$APPLY" = 1 ]; then
+    mkdir -p "$(dirname "$link")"
+    if [ -L "$link" ] || [ "$UPDATE" = 1 ]; then
+      rm -rf "$link"
+    fi
+    if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+      ln -s "$dst" "$link"
+    fi
   fi
+}
+
+# link_orca_profiles: wire LESSONS.md and agents into active macOS Orca Claude profiles
+link_orca_profiles() {
+  local orca_base="$TARGET_HOME/Library/Application Support/orca/claude-profiles"
+  [ -d "$orca_base" ] || return 0
+  local prof
+  for prof in "$orca_base"/*; do
+    [ -d "$prof" ] && [ -f "$prof/profile.json" ] && [ -d "$prof/home" ] || continue
+    echo "  orca link   $prof/home/{LESSONS.md,agents}"
+    if [ "$APPLY" = 1 ]; then
+      ln -sfn "$TARGET_HOME/.claude/LESSONS.md" "$prof/home/LESSONS.md"
+      rm -rf "$prof/home/agents"
+      ln -s "$TARGET_HOME/.claude/agents" "$prof/home/agents"
+      ln -sfn "$TARGET_HOME/.claude/skills" "$prof/home/skills"
+    fi
+  done
 }
 
 case "$LAYER" in
@@ -74,6 +112,7 @@ case "$LAYER" in
     put "$KIT/personal/LESSONS.md" "$TARGET_HOME/.claude/LESSONS.md"
     put_tree "$KIT/personal/agents" "$TARGET_HOME/.claude/agents"
     for s in "$KIT"/personal/skills/*/; do put_skill "${s%/}"; done
+    link_orca_profiles
     ;;
   machine)
     echo "Machine layer -> $TARGET_HOME"
@@ -109,7 +148,7 @@ esac
 
 echo
 if [ "$APPLY" = 1 ]; then
-  echo "Done: $NEW copied, $KEPT kept as they were."
+  echo "Done: $NEW new, $UPDATED updated, $KEPT kept as they were."
 else
-  echo "Plan only: $NEW to copy, $KEPT already there. Nothing changed. Add --apply to do it."
+  echo "Plan only: $NEW new, $UPDATED to update, $KEPT kept. Nothing changed. Add --apply to do it."
 fi

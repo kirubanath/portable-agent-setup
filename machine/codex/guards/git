@@ -3,4 +3,8 @@
 if [ "${CODEX_GUARD:-}" = "1" ]; then
   if printf "%s\n" "$@" | grep -qxE "push|stash"; then echo "REFUSED by the guard: 'git $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the Claude orchestrator)." >&2; exit 77; fi
 fi
-exec "/usr/bin/git" "$@"
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+CLEAN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$SELF_DIR" | paste -sd ':' -)"
+REAL_BIN="$(PATH="$CLEAN_PATH" command -v git || true)"
+[ -n "$REAL_BIN" ] || REAL_BIN="/usr/bin/git"
+exec "$REAL_BIN" "$@"

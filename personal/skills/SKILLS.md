@@ -1,6 +1,6 @@
 # Skills catalogue
 
-53 skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
+58 skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
 
 | Skill | Purpose | Origin | Source or install | Works in |
 |---|---|---|---|---|
@@ -13,6 +13,11 @@
 | html-page-design | Design rules for polished single-file HTML pages, plus plan-page template. | OWN | - | Both |
 | in-app-mockups | Mock proposed screens inside the real web app and capture them. | OWN | - | Both |
 | slack-thread-sync | Read and answer one named person's Slack thread. | OWN | - | Both (needs Slack MCP) |
+| create-docx | Convert Markdown or pasted text into a formatted `.docx` file with pandoc. | OWN | - | Both (needs `pandoc`) |
+| paper-document | Write a formal, self-contained team reference document for a research paper. | OWN | - | Both |
+| paper-synthesis | Write a critical synthesis of a research paper after section discussion. | OWN | - | Both |
+| save-notes | Turn a conversation into Notion-ready workflow or concept notes. | OWN | - | Both |
+| section-summary | Summarize one research paper section into structured Markdown. | OWN | - | Both |
 | md-to-pdf | Markdown to print-quality PDF with vector Mermaid. Run `scripts/setup.sh` once. | THIRD-PARTY (origin unknown, author field: Platform Team) | none recorded, copy the folder | Both |
 | agent-browser | Browser automation CLI for agents. | THIRD-PARTY | `npm i -g agent-browser`, then `agent-browser skills get core` (vercel-labs/agent-browser) | Both |
 | find-skills | Find and install skills. | THIRD-PARTY | `npx skills add vercel-labs/skills --skill find-skills` | Both |

@@ -93,5 +93,5 @@ The guard has two layers. Both refuse with exit code 77 or "forbidden":
 1. Rules: copy `codex/guards/guard.rules` to `~/.codex/rules/guard.rules`. Forbids `git push`, `git stash`, `gh pr merge`, `glab`, `ssh` to production or staging, `aws ssm`, Docker volume and system prune, `make teardown` and `make db-reset`.
 2. Wrappers: copy `codex/guards/{git,docker,make,ssh,aws}` to `~/.local/bin` and `chmod +x` them. Each one checks `CODEX_GUARD=1` and otherwise runs the real tool. `git` refuses `push` and `stash`. `docker` refuses `volume rm`, `volume prune`, `system prune` and `push` as the first words only. `make` refuses `teardown`, `db-reset`, `migrate` and `deploy*`. `ssh` refuses the two hosts. `aws` refuses `ssm`. No wrapper exists for `gh pr merge` or `glab`. The guard stops the common forms only, for example not `docker image push`. They only work when `~/.local/bin` comes before `/usr/bin` on the path.
 
-Replace `<PROD_HOST>` and `<STAGING_HOST>` in `guard.rules` and in `guards/ssh`. Change the real tool paths in the wrappers if `which -a git` shows a different path.
+Replace `<PROD_HOST>` and `<STAGING_HOST>` in `guard.rules` and in `guards/ssh`. Each wrapper resolves the real binary dynamically on `PATH` (skipping its own folder), so the same wrapper works on macOS and Linux.
 Test it: `CODEX_GUARD=1 git push` must print REFUSED and exit 77.

@@ -3,4 +3,8 @@
 if [ "${CODEX_GUARD:-}" = "1" ]; then
   if printf "%s " "$@" | grep -qE "^(volume (rm|prune)|system prune|push )"; then echo "REFUSED by the guard: 'docker $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the Claude orchestrator)." >&2; exit 77; fi
 fi
-exec "/usr/bin/docker" "$@"
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+CLEAN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$SELF_DIR" | paste -sd ':' -)"
+REAL_BIN="$(PATH="$CLEAN_PATH" command -v docker || true)"
+[ -n "$REAL_BIN" ] || REAL_BIN="/usr/local/bin/docker"
+exec "$REAL_BIN" "$@"

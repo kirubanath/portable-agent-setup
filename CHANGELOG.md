@@ -1,8 +1,13 @@
 # Changelog
 
+## 1.2.0, 30 November 2026
+- Cross-platform macOS and Linux support: `machine/codex/guards/*` resolve the underlying binary on `PATH` dynamically instead of hard-coding `/usr/bin`, and `machine/shell-profile-snippet.sh` sets `en_US.UTF-8` on macOS and `C.UTF-8` on Linux.
+- `install.sh`: adds `--update` to refresh existing files and skills in place, and wires `LESSONS.md` and `agents/` into active macOS Orca Claude profiles when present.
+- `personal/skills/`: adds 5 personal skills (`create-docx`, `paper-document`, `paper-synthesis`, `save-notes`, `section-summary`), bringing the catalogue to 58 skills.
+
 ## 1.1.0, 27 November 2026
 - `machine/DEV-MACHINE.md`: the always-on cloud dev machine. Why, sizing, private network, remote desktop, health jobs, known traps, a new machine checklist. Its scripts are in `machine/dev-machine/`: daily, nightly and weekly cleanup, cache trim, the desktop display helper.
 - `project/examples/`: worked examples from one real phase (brief, phase, recipe, state file, check verdict). `install.sh project` copies them to `prompts/examples/`.
 
 ## 1.0.0, 26 November 2026
-- First version. Taken from one working setup: rules, 71 lessons, 53 skills, 4 agent roles, 16 prompt contracts, 11 shared guides, the programme folder template, Claude Code and Codex settings with guards, and the installer.
+- First version from one working setup. Holds rules, 71 lessons, 53 skills, 4 agent roles, 16 prompt contracts and 11 shared guides. Also holds the programme template, Claude Code and Codex settings with guards, and the installer.
