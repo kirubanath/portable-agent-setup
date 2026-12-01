@@ -1,7 +1,26 @@
 #!/usr/bin/env bash
 # Guard wrapper: active only in Codex shells, where CODEX_GUARD=1.
 if [ "${CODEX_GUARD:-}" = "1" ]; then
-  if printf "%s " "$@" | grep -qE "^(volume (rm|prune)|system prune|push )"; then echo "REFUSED by the guard: 'docker $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the Claude orchestrator)." >&2; exit 77; fi
+  # Find the docker command: the first word that is not a global option or the value of one.
+  sub=""; skip=0
+  for a in "$@"; do
+    if [ "$skip" = "1" ]; then skip=0; continue; fi
+    case "$a" in
+      --context|-c|--host|-H|--config|--log-level|-l) skip=1 ;;
+      -*) ;;
+      *) sub="$a"; break ;;
+    esac
+  done
+  # A push can also come after a group command and its options: "compose -f x push", "buildx build --push".
+  pushes=0
+  case "$sub" in
+    push) pushes=1 ;;
+    image|compose|manifest|plugin|buildx|build)
+      for a in "$@"; do
+        case "$a" in push|--push) [ "$sub" = "build" ] && [ "$a" = "push" ] || pushes=1 ;; esac
+      done ;;
+  esac
+  if [ "$pushes" = "1" ] || printf "%s " "$@" | grep -qE "(^| )(volume (rm|prune)|system prune) "; then echo "REFUSED by the guard: 'docker $*' is not allowed from a Codex session (pushing, merging, deploying, staging and production stay with the owner or the Claude orchestrator)." >&2; exit 77; fi
 fi
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 CLEAN_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$SELF_DIR" | paste -sd ':' -)"

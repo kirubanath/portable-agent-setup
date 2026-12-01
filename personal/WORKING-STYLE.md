@@ -102,7 +102,7 @@ Run planning and design discussions in two passes.
   - Open at most one browser session per agent and three across the computer. Close your named session before reporting.
   - Start a heavy job (test suite, production build, image build) only when the 1-minute load is below the core count. Stop the newest job if load passes twice the core count. Wrap heavy commands in `heavy -- <command>` when `heavy` is on `PATH`.
   - Run timing-sensitive end-to-end suites alone, with no other heavy job beside them.
-  - Leave no browser session or `Google Chrome for Testing` process running when you finish.
+  - Leave no browser session or `Google Chrome for Testing` process running when you finish. Close only your own named session, never all sessions.
   - Store durable work in the project or `~/artifacts/`, never under `/tmp` or `/private/tmp`.
 
 ## 14. Screenshots and local artifacts

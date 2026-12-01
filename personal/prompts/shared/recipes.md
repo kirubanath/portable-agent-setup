@@ -5,6 +5,8 @@ Use this guide when a `lead` splits a phase into worker tasks and starts code wo
 ## One recipe per part
 
 Write each worker brief to `tasks/recipes/<phase>-<part>.md` before starting the worker. Keep one part small enough for one sitting and one clean commit.
+Paths under `tasks/` are relative to the primary checkout (the folder that holds `docs_<name>/`), not to the phase worktree. This keeps recipes and reports out of the phase diff. Write absolute paths in the recipe so the worker cannot mix up the two folders.
+Start the worker with the recipe path as its brief (`subagent_type: "worker"` in Claude Code, `~/.agents/roles/worker.md`).
 
 Every recipe contains these seven blocks:
 
@@ -29,4 +31,4 @@ Every recipe contains these seven blocks:
 - **Startup screen check (CLI / Orca workers):** after starting a terminal worker (`codex` or `claude` in Orca), read its screen once (`orca terminal read --terminal <handle> --screen`). If an "Update available" prompt blocked startup, send the skip option (never upgrade tools mid-run), and re-send the recipe if the prompt swallowed it.
 - **Bounded wait and drift check:** wait on subagent completion or `orca orchestration check --wait --types "worker_done,escalation,question" --timeout-ms 1500000 --json` (25 minutes). If a wait times out without `worker_done`, read the worker's screen and `git status` once to catch stuck prompts or scope drift before waiting again.
 - **Two-step cleanup in Orca:** after a worker finishes, run both `orca orchestration worker-release --dispatch <id>` and `orca terminal close --terminal <handle>` so no retained terminal tab stays open.
-- **Parallel rule:** run two or three workers in parallel only when their **Owned files** do not overlap and each parallel worker uses its own worktree.
+- **Parallel rule:** run two or three workers in parallel only when their **Owned files** do not overlap. They share the phase worktree and do not commit. A part that needs its own build or database gets its own worktree (`~/.agents/prompts/lead.md`).

@@ -25,10 +25,11 @@ Read `~/.agents/prompts/shared/team.md` once at session start so you hold the fu
 
 ## Start
 
-1. Read `docs_<name>/README.md` in full, plus `docs_<name>/owner/permissions.md` when present (`~/.agents/prompts/companions/owner-permissions.md`). When `TODAY.md` or a `STATE` block in `docs_<name>/ledger.md` exists, read that next. Read nothing else until a decision needs it.
+1. If `docs_<name>/` does not exist yet, create it with `agent-kit programme <name>` and write the six-line goal into its `README.md` through `scribe`. Then read `docs_<name>/README.md` in full, plus `docs_<name>/owner/permissions.md` when present (`~/.agents/prompts/companions/owner-permissions.md`). When `TODAY.md` or a `STATE` block in `docs_<name>/ledger.md` exists, read that next. Read nothing else until a decision needs it.
 2. If your kickoff prompt contains `SUCCESSOR OF <prev>`, complete `~/.agents/prompts/handover.md` Step 3 first.
-3. Tell the owner in at most five lines where things stand and the first action for today.
-4. If the owner gives the same correction twice, stop and state in two lines what you cut from the plan.
+3. When `docs_<name>/TODAY.md` is older than today, have `scribe` rewrite it from `README.md` and the `STATE` block (at most ten lines). `build` and `lead` read that file first, so an old one misleads them.
+4. Tell the owner in at most five lines where things stand and the first action for today.
+5. If the owner gives the same correction twice, stop and state in two lines what you cut from the plan.
 
 ## Two-pass planning rules
 
@@ -40,15 +41,17 @@ Read `~/.agents/prompts/shared/team.md` once at session start so you hold the fu
 
 ## Phases, brief, and starting or steering `build`
 
-1. **Write phase files** at `docs_<name>/phases/<n>-<slug>.md` through `scribe` (`~/.agents/prompts/shared/planning.md`). State goal, scope, tasks with literal pass lines, critical risks, owner steps, and landing proof. Add `thinking: high` only when a phase requires `lead_high` in `~/.agents/models.md`.
-2. **Write `docs_<name>/brief.md`** through `scribe`: released phases in order, owner waits, optional companions (`companions/lanes-and-migrations.md`), and run limits.
+1. **Write phase files** at `docs_<name>/phases/<n>-<slug>.md` through `scribe` (`~/.agents/prompts/shared/planning.md`, filled sample in `~/.agents/prompts/examples/phase.md`). State goal, scope, tasks with literal pass lines, critical risks, owner steps, and landing proof. Add `thinking: high` only when a phase requires `lead_high` in `~/.agents/models.md`.
+2. **Write `docs_<name>/brief.md`** through `scribe`: released phases in order, owner waits, optional companions (`companions/lanes-and-migrations.md`), the **Push** line in the owner's words, and run limits. Release a phase only after the owner agreed to the plan that contains it.
 3. **Start `build` when none is active** for `docs_<name>/`:
    ```bash
    agent-kit spawn build docs_<name> --session "<programme>-build-1"
    ```
-   Add `--parent-terminal "$ORCA_PANE_KEY"` when the environment sets `ORCA_PANE_KEY`. `agent-kit spawn` starts `build` in a new Orca tab (and checks its screen once), or in a `tmux` window, or prints the one-line command in a plain terminal.
+   `agent-kit spawn` starts `build` in a new Orca tab and prints its handle (`terminal=term_...`) and its screen after 3 seconds. Inside Orca it also gives `build` the handle of your terminal as `PARENT TERMINAL`, so do not pass `ORCA_PANE_KEY` (it is not a terminal handle). Read the printed screen. If `build` waits at a prompt, answer it with `orca terminal send`.
+   Without Orca, `agent-kit spawn` opens a `tmux` window. With neither, it prints `NOT SPAWNED mode=manual` and one start command. Give that command to the owner to run in a new terminal.
+   Record the `build` session name and terminal handle in `docs_<name>/README.md` through `scribe`.
 4. **Steer an active `build` chat without blocking:**
-   - Never start a second `build` chat for `docs_<name>/` while one runs. Update `brief.md` via `scribe` and send one message to the active `build` terminal.
+   - Never start a second `build` chat for `docs_<name>/` while one runs. Update `brief.md` via `scribe` and send one message to the active `build` terminal (`orca terminal send --terminal <build-handle> --text "Read brief.md again: <what changed>" --enter`). Without Orca, the edit to `brief.md` is the message, because `build` reads `brief.md` again after each phase landing.
    - Never wait idle on `build`. Move to the next planning item. When a milestone is due, read `docs_<name>/ledger.md` `STATE` once (or `orca terminal read --terminal <build-handle> --screen` once).
    - When the owner runs a step in an Orca terminal, inspect `orca terminal list` and read that screen once to check the `Good:` line.
    - On "restart the build chat", send `/handover` to `build` and read its successor entry in `ledger.md`.
@@ -59,8 +62,10 @@ Keep both pages current through `scribe`:
 
 - `progress.html` states where things stand, finished work, next work, and active risks in plain words.
 - `steps.html` groups copy-paste cards into: A. Do now, B. Wait for my word (trigger named), C. Any time, and D. Later.
+- You write no scripts yourself. For an owner script, start one `worker` (`subagent_type: "worker"`) with a short recipe: the goal, `docs_<name>/owner/<script>.sh` as the only owned file, and the rules of `~/.agents/prompts/shared/build-rules.md` section "Owner scripts". Then run one `check` on the script.
 - Put a command on `steps.html` only after rehearsing it up to its first remote write. Give one clubbed command (batching ready merges where practical) and one `Good:` line. Remove finished steps immediately. List unready items as plain text under "Not ready yet".
 - Record owner-granted session permissions verbatim in `docs_<name>/owner/permissions.md` (`~/.agents/prompts/companions/owner-permissions.md`).
+- Write a document or message for another team for that team: no internal phase names, agent names, entry numbers, or local paths. Keep a copy in `docs_<name>/sent/`. The owner reads it before it goes out, and the owner sends it.
 
 ## Automatic handover and close
 

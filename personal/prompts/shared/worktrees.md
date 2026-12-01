@@ -16,6 +16,10 @@ Isolate parallel or multi-sitting work in Git worktrees so branches never collid
    When running inside Orca and the owner uses Orca worktrees, follow the `orca-cli` skill instead.
 4. Do all implementation, commits, and targeted checks inside that worktree path.
 
+## Repository with no remote
+
+When `git remote` prints nothing, use the local base branch (`main` or `master`) as `BASE`. Skip each `git fetch`, each push, and each `gh` command. The phase ends at `READY` with the branch name and head SHA, and the owner does the merge.
+
 ## Rebasing and landing
 
 1. Before running final landing gates, fetch and rebase onto the latest remote base branch inside your worktree:
@@ -23,7 +27,7 @@ Isolate parallel or multi-sitting work in Git worktrees so branches never collid
    git fetch origin && git rebase "$BASE"
    ```
 2. Run the landing gates in `~/.agents/prompts/shared/verification.md`.
-3. Default landing: push the branch (`git push -u origin feat/<slug>`) and open or update a draft pull request with `gh pr create --draft` (following the `pr` skill).
+3. Default landing: push the branch (`git push -u origin feat/<slug>`) and open or update a draft pull request with `gh pr create --draft` (following the `pr` skill). In a programme, `build` does this step, and only when the **Push** line of `brief.md` allows it.
 4. Direct local merge (only when `./repos.md` or the owner sets `main-direct`): fast-forward the primary checkout only when it has zero local edits. Never run `git stash` and never force-push.
 
 ## Cleanup after merge or close

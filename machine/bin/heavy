@@ -2,8 +2,11 @@
 # heavy: wait until 1-minute CPU load is safe before starting a heavy build or test suite.
 # Supports macOS (sysctl) and Linux (/proc/loadavg, nproc).
 # Usage:
-#   heavy -- <command> [args...]
-#   heavy --alone -- <command> [args...]   (also takes an exclusive local lock)
+#   heavy -- <command> [args...]           waits for load, and for a running --alone job to end
+#   heavy --alone -- <command> [args...]   also waits until no other heavy job runs, and blocks new ones
+#
+# Environment: HEAVY_MAX_LOAD (default: core count), HEAVY_MAX_WAIT_SECS (default 300),
+# HEAVY_STATE_DIR (default /tmp/agent-kit-heavy-<uid>). Exit 75 means "still busy, did not start".
 
 set -euo pipefail
 
@@ -48,34 +51,129 @@ read_load1() {
 
 CORES="${HEAVY_MAX_LOAD:-$(detect_cores)}"
 MAX_WAIT="${HEAVY_MAX_WAIT_SECS:-300}"
-waited=0
+STATE="${HEAVY_STATE_DIR:-/tmp/agent-kit-heavy-$(id -u)}"
+mkdir -p "$STATE/jobs"
 
+# Each running heavy job has a file named after its process ID. A file of a dead process is removed,
+# so a killed job never blocks the next one.
+#   jobs/<pid>   a job that runs (or a plain job that is about to run)
+#   alone.pid    the one --alone job. It has priority: it claims first, then waits for the other jobs to end.
+alone_busy() {
+  local pid=""
+  [[ -e "$STATE/alone.pid" ]] || return 1
+  pid="$(cat "$STATE/alone.pid" 2>/dev/null || true)"
+  [[ "$pid" == "$$" ]] && return 1
+  # An unreadable or empty file is a claim in progress. Treat it as busy.
+  [[ -z "$pid" ]] && return 0
+  if kill -0 "$pid" 2>/dev/null; then
+    return 0
+  fi
+  # The owner is dead. Take the file away with a rename (only one job can win the rename), then look at
+  # what was taken. If a live job claimed in between, put its claim back.
+  if mv "$STATE/alone.pid" "$STATE/stale.$$" 2>/dev/null; then
+    if [[ "$(cat "$STATE/stale.$$" 2>/dev/null || true)" != "$pid" ]]; then
+      ln "$STATE/stale.$$" "$STATE/alone.pid" 2>/dev/null || true
+      rm -f "$STATE/stale.$$"
+      return 0
+    fi
+    rm -f "$STATE/stale.$$"
+  fi
+  return 1
+}
+
+others_running() {
+  local f pid
+  for f in "$STATE"/jobs/*; do
+    [[ -e "$f" ]] || continue
+    pid="$(basename "$f")"
+    [[ "$pid" == "$$" ]] && continue
+    if kill -0 "$pid" 2>/dev/null; then
+      return 0
+    fi
+    rm -f "$f"
+  done
+  return 1
+}
+
+# A hard link is atomic and the file is never empty: only one job can make alone.pid.
+claim_alone() {
+  [[ "$(cat "$STATE/alone.pid" 2>/dev/null || true)" == "$$" ]] && return 0
+  echo "$$" > "$STATE/claim.$$"
+  if ln "$STATE/claim.$$" "$STATE/alone.pid" 2>/dev/null; then
+    rm -f "$STATE/claim.$$"
+    return 0
+  fi
+  rm -f "$STATE/claim.$$"
+  return 1
+}
+
+child=""
+cleanup() {
+  rm -f "$STATE/jobs/$$" "$STATE/claim.$$" "$STATE/stale.$$"
+  if [[ "$(cat "$STATE/alone.pid" 2>/dev/null || true)" == "$$" ]]; then
+    rm -f "$STATE/alone.pid"
+  fi
+}
+on_signal() {
+  # Pass the signal on to the command. Without a command yet, stop now.
+  if [[ -n "$child" ]]; then
+    kill "-$1" "$child" 2>/dev/null || true
+  else
+    exit "$2"
+  fi
+}
+trap cleanup EXIT
+# A background child ignores SIGINT, so Ctrl-C is passed on as SIGTERM.
+trap 'on_signal TERM 130' INT
+trap 'on_signal TERM 143' TERM
+
+waited=0
 while true; do
+  reason=""
   load1="$(read_load1)"
   under="$(awk -v l="$load1" -v c="$CORES" 'BEGIN { print (l < c) ? 1 : 0 }')"
-  if [[ "$under" == "1" ]]; then
-    break
+  if [[ "$under" != "1" ]]; then
+    reason="1m load ($load1) stayed >= $CORES"
+  elif alone_busy; then
+    reason="a 'heavy --alone' job is running"
+  elif (( alone == 1 )); then
+    # Claim first, so no new job starts. Keep the claim while the other jobs end.
+    if ! claim_alone; then
+      reason="a 'heavy --alone' job is running"
+    elif others_running; then
+      reason="other heavy jobs are running"
+    else
+      break
+    fi
+  else
+    # Register first, then look again. If an --alone job claimed in between, step back and wait.
+    : > "$STATE/jobs/$$"
+    if alone_busy; then
+      rm -f "$STATE/jobs/$$"
+      reason="a 'heavy --alone' job is running"
+    else
+      break
+    fi
   fi
   if (( waited >= MAX_WAIT )); then
-    echo "heavy: 1m load ($load1) stayed >= $CORES for ${MAX_WAIT}s; refusing to pile on." >&2
+    echo "heavy: $reason for ${MAX_WAIT}s. Did not start the command." >&2
     exit 75
   fi
   sleep 5
   waited=$(( waited + 5 ))
 done
 
-if (( alone == 1 )); then
-  lock_dir="${TMPDIR:-/tmp}/agent-kit-heavy-alone.lock"
-  lock_wait=0
-  while ! mkdir "$lock_dir" 2>/dev/null; do
-    if (( lock_wait >= MAX_WAIT )); then
-      echo "heavy --alone: lock $lock_dir busy for ${MAX_WAIT}s." >&2
-      exit 75
-    fi
-    sleep 3
-    lock_wait=$(( lock_wait + 3 ))
-  done
-  trap 'rmdir "$lock_dir" 2>/dev/null || true' EXIT INT TERM
-fi
+: > "$STATE/jobs/$$"
 
-exec "$@"
+# Run the command as a child, not with exec. With exec the trap never runs and the job files stay.
+# The child runs in the background so that a signal to heavy reaches it. "<&0" keeps its standard input.
+set +e
+"$@" <&0 &
+child=$!
+while true; do
+  wait "$child"
+  rc=$?
+  # wait returns early when a trap runs. Wait again while the command is alive.
+  kill -0 "$child" 2>/dev/null || break
+done
+exit "$rc"

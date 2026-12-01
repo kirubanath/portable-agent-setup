@@ -25,7 +25,7 @@ Read `~/.agents/prompts/shared/team.md` when coordinating across chats or subage
 - **A pasted error, failed command, or odd behavior:** read `~/.agents/prompts/shared/debugging.md` and follow it.
 - **"Run the acceptance loop":** read `~/.agents/prompts/acceptance-loop.md` and follow that contract instead.
 - **"Start a new programme for `<feature>`":** run these four steps, then stop:
-  1. Run `agent-kit programme "<slug>"` (creates `./docs_<slug>/` from `~/.agents/docs_template/` and refuses if it already exists).
+  1. Run `agent-kit programme "<slug>"` (creates `./docs_<slug>/` from `~/.agents/docs_template/` and refuses if it already exists). The command changes capital letters to small letters, and spaces and hyphens to underscores. Use the folder name that it prints (`Created ./docs_...`) in steps 2 to 4.
   2. Write the six-line goal of `<feature>` into `docs_<slug>/README.md` (via `scribe` or `Edit`).
   3. Spawn the `parent` orchestrator chat via `agent-kit spawn parent docs_<slug> --session "docs_<slug>-parent-1"`.
   4. Report the `docs_<slug>/` path and the spawned terminal handle (or printed start command).

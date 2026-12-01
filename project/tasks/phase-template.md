@@ -2,7 +2,7 @@
 
 Copy this file to `tasks/phase-<n>-<slug>.md` or `docs_<name>/phases/<n>-<slug>.md`.
 Write every section in Simplified Technical English (`asd-ste100` skill).
-Status: written `<DATE>`. `thinking: medium` (set `thinking: high` only when this phase requires `lead_high` in `~/.agents/models.md`).
+Status: written `<DATE>`. `thinking:` not set (add the line `thinking: high` only when this phase requires `lead_high` in `~/.agents/models.md`).
 
 | Field | Value |
 |---|---|

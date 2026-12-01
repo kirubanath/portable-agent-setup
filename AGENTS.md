@@ -13,7 +13,7 @@ Follow the five-step section "For agents: install protocol" in `README.md`, endi
 |---|---|
 | `bin/agent-kit` | Global CLI (`setup`, `models`, `init`, `programme`, `start`, `spawn`, `context`, `doctor`) |
 | `install.sh` | Backwards-compatible wrapper that calls `bin/agent-kit` |
-| `personal/` | Symlinked into `~/.agents/`: `WORKING-STYLE.md`, `CLAUDE.md`, `LESSONS.md`, `models.md`, `runners.md`, `roles/`, `prompts/`, `docs_template/`, and 56 domain `skills/` |
+| `personal/` | Symlinked into `~/.agents/`: `WORKING-STYLE.md`, `LESSONS.md`, `models.md`, `runners.md`, `roles/`, `prompts/`, and `docs_template/`. `CLAUDE.md` links to `~/.claude/CLAUDE.md`. `agent-kit setup --update` copies the 56 domain `skills/` (it does not link them) |
 | `machine/` | Cross-platform `bin/heavy`, Claude/Codex/Cursor templates, shell `PATH` snippet, `MACHINE.md`, `DEV-MACHINE.md`, and safety guards |
 | `project/` | Slim starter `AGENTS.template.md`, `CLAUDE.template.md`, and `tasks/` templates for `agent-kit init` |
 | `CHANGELOG.md` | Release history |
@@ -26,3 +26,4 @@ Follow the five-step section "For agents: install protocol" in `README.md`, endi
 4. When adding or removing a skill under `personal/skills/`, update `personal/skills/SKILLS.md` and the skill count in `README.md`.
 5. Keep shell and Python scripts portable across macOS (`Darwin`) and Linux (`Linux`) using standard library tools only.
 6. Record every release in `CHANGELOG.md`.
+7. After each change to `bin/agent-kit`, `machine/bin/heavy`, or a guard, run `agent-kit setup --home <empty scratch folder>` and `agent-kit doctor --home <that folder>`, and run `agent-kit programme <name>` once in a scratch folder. A check that only reads files does not prove that a command works.

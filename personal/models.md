@@ -2,6 +2,7 @@
 
 This file is the single source of truth for which model family, model ID, and effort level run each role.
 Edit the table below anytime. Then run `agent-kit models` to sync local agent definitions and tool defaults.
+`agent-kit models` writes the `daily` row into `~/.claude/settings.json` as the default model. A model that you pick with `/model` in Claude Code lasts only until the next `agent-kit models` or `agent-kit setup`. To change your default for good, change the `daily` row.
 
 ## Two-mode rule
 
@@ -31,4 +32,4 @@ Use these slugs in the `Model` and `CLI alias` columns when switching a role to 
 
 - **Claude (`claude`):** `claude-fable-5-2` (`fable`), `claude-opus-5-5` (`opus`), `claude-sonnet-5-5` (`sonnet`). Effort: `low`, `medium`, `high`, `xhigh`.
 - **Codex (`codex`):** `gpt-6.1-sol` (`gpt-6.1-sol`), `gpt-6-luna` (`gpt-6-luna`). Effort: `medium`, `high`, `xhigh`.
-- **Gemini (`gemini`):** `gemini-4-neon` (`gemini-4-neon`), `gemini-4-carbon` (`gemini-4-carbon`). Effort: `medium`, `high`.
+- **Gemini (`gemini`):** `gemini-4-neon` (`gemini-4-neon`), `gemini-4-carbon` (`gemini-4-carbon`). Effort: `medium`, `high` (recorded only: no `gemini` command in `~/.agents/runners.md` passes an effort value).

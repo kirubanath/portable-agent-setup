@@ -1,8 +1,8 @@
-# Portable agent setup (`v2.1.0`)
+# Portable agent setup (`v2.2.0`)
 
 This repository holds a complete, vendor-neutral system for working with AI coding agents on macOS and Linux.
 It links one global `~/.agents/` home across Claude Code, Codex, Cursor, Gemini CLI, and Orca with zero prompt bloat at session start.
-It includes one global model table (`~/.agents/models.md`), 111 lessons, 56 domain skills, 4 subagent roles, 23 prompt contracts and guides, `agent-kit`, and safety guards.
+It includes one global model table (`~/.agents/models.md`), 111 lessons, 56 domain skills, 6 subagent roles, 23 prompt contracts and guides, `agent-kit`, and safety guards.
 Every file holds zero secrets and zero company-specific paths, and every Markdown file passes Simplified Technical English linting (`ste-lint.py`) with zero violations.
 
 ## Quick start (with an agent or by hand)
@@ -39,7 +39,7 @@ flowchart TB
   Startup --> Codex[Codex CLI and App]
   Startup --> Cursor[Cursor IDE]
   Startup --> Gemini[Gemini CLI]
-  OnDemand -->|7 slash commands| Slash[/session /parent /build /phase /handover /close /acceptance]
+  OnDemand -->|7 slash commands| Slash[session parent build phase handover close acceptance]
   OnDemand -->|CLI launcher| Kit[agent-kit start / spawn / programme / models / doctor]
 ```
 
@@ -91,8 +91,8 @@ flowchart TB
 | `build` | `build` (`opus` `high`) | `parent`, peer runs, successor `build`, `lead`, `check`, `fix`, `scribe`, `helper` | Runs `brief.md` until empty, runs `check`, opens draft PRs | Writes code or reads large source files |
 | `lead` / `lead_high` | `sonnet` `high` (`opus` `high`) | `build`, sibling `lead`s, fresh `lead`, `worker`, `fix`, `check`, `helper` | Splits one phase into recipes in one worktree, checks pass lines | Rewrites phase plan, hand-edits code, or pushes |
 | `worker` | `worker` (`sonnet` `high`) | `lead` | Implements one small recipe inside owned files | Edits outside recipe, pushes, stashes, or deploys |
-| `check` | `check` (`opus` `high`) | Called by `build`, `lead`, `parent`, `session`, `phase`, `acceptance` | Cold audit of `{diff, report, pass lines}` (`PASS` or `FAIL`) | Reads chat history or edits files |
-| `fix` | `fix` (`opus` `medium`) | Called by `lead`, `build`, `phase`, `acceptance` | Smallest fix inside named files after a failed part or check | Expands scope, pushes, or switches branches |
+| `check` | `check` (`opus` `high`) | Called by `build`, `lead`, `parent`, `session`, `phase`, `acceptance` | Cold audit of `{diff, report, pass lines}` (`PASS`, `PASS WITH NOTES`, or `FAIL`) | Reads chat history or edits files |
+| `fix` | `fix` (`opus` `medium`) | Called by `lead`, `build`, `session`, `phase`, `acceptance` | Smallest fix inside named files after a failed part or check | Expands scope, pushes, or switches branches |
 | `scribe` | `scribe` (`sonnet` `medium`) | Called by `parent`, `build`, `session`, `phase`, `acceptance` | Exact `Edit`-only updates to docs and HTML (`html.parser` check) | Makes product decisions or runs write scripts |
 | `helper` | `helper` (`sonnet` `medium`) | Called by any chat or `lead` | Reads files over 200 lines, searches code, returns <=150 words | Edits code or opens browser sessions |
 
@@ -101,13 +101,14 @@ flowchart TB
 ## 3. Automatic handover and continuity loop
 
 `statusline-command.sh` writes each session's live context percentage (`pid-<pid>.json`, `pane-<key>.json`, `tmux-<pane>.json`, and `session-<id>.json`) under `~/.agents/.runtime/context/` on every turn.
-Any concurrent chat calls `agent-kit context` to read **its own** context usage without colliding with sibling chats.
+Any concurrent top-level chat calls `agent-kit context` to read **its own** context usage without colliding with sibling chats.
+A subagent has no status line. A `lead` that runs as a subagent of `build` therefore counts turns and compactions, because `agent-kit context` would give it the figure of the `build` chat.
 
 ```mermaid
 flowchart LR
   Turn[Every turn] --> Hook[statusline-command.sh writes context JSON]
   Hook --> ReadCtx[Chat checks agent-kit context]
-  ReadCtx -->|lead >= 35% ctx| LeadHand[Update phases/n/STATE.md and return NEEDS_FRESH_LEAD]
+  ReadCtx -->|lead after 35 turns or 1 compaction| LeadHand[Update phases/n/STATE.md and return NEEDS_FRESH_LEAD]
   LeadHand --> FreshLead[build starts fresh lead from STATE.md]
   ReadCtx -->|build >= 65% ctx or 100 turns| AutoBuild[Stop leads to STATE.md + rewrite ledger.md STATE]
   AutoBuild --> SpawnBuild[agent-kit spawn build opens successor tab]
@@ -115,7 +116,7 @@ flowchart LR
   ReadCtx -->|parent >= 65% ctx or 60 turns| SemiParent[Checkpoint README.md + steps.html and spawn on owner go]
 ```
 
-- **`lead` (at `>= 35%` context / ~60k tokens):** finishes the active part, updates `docs_<name>/phases/<n>/STATE.md`, closes workers and browsers, and returns `NEEDS_FRESH_LEAD` so `build` starts a fresh `lead`.
+- **`lead` (after about 35 turns or 1 compaction):** finishes the active part, updates `docs_<name>/phases/<n>/STATE.md`, and closes workers and browsers. Then it returns `NEEDS_FRESH_LEAD` so `build` starts a fresh `lead`. A `lead` that runs as its own top-level chat uses `>= 35%` context.
 - **`build` (at `>= 65%` context, 1 compaction, or ~100 turns):** finishes the current landing, parks active `lead`s into `STATE.md`, and rewrites `docs_<name>/ledger.md` `STATE`. It calls `agent-kit spawn build` without asking the owner, checks the new Orca screen once after 3 seconds, and stops. The successor logs adoption, notifies `parent`, and continues `brief.md` immediately (with a 1-retry loop guard on failure).
 - **`parent` (at `>= 65%` context, 1 compaction, or ~60 turns):** notifies the owner, writes the checkpoint through `scribe`, and spawns `parent-<N+1>` on the owner's word (or immediately on `/handover`).
 - **`/close` (`close.md`):** stops all leads and workers, removes merged temporary worktrees, stops temporary lanes, closes all browsers, writes final `ledger.md` and `README.md` states, and leaves zero processes running.
@@ -154,9 +155,9 @@ Type `/session`, `/parent`, `/build`, `/phase`, `/handover`, `/close`, or `/acce
 | `agent-kit init [folder]` | Scaffolds optional starter `AGENTS.md`, `CLAUDE.md`, and `tasks/` in a repository with repo and base branch pre-filled |
 | `agent-kit programme <name> [--start]` | Copies `~/.agents/docs_template/` to `./docs_<name>/` and optionally starts `parent` |
 | `agent-kit start <role> [target] [--print]` | Starts `session`, `parent`, `build`, `phase`, `acceptance`, `lead`, or `worker` on its `models.md` model |
-| `agent-kit spawn <parent\|build> <docs_dir> [opts]` | Spawns a background child or successor chat in Orca (with 3s screen check), `tmux`, or prints `READY TO CLOSE` |
+| `agent-kit spawn <parent\|build> <docs_dir> [opts]` | Spawns a background child or successor chat in Orca (prints the handle and the screen after 3 seconds) or `tmux`. With neither, prints `NOT SPAWNED mode=manual` and the start command |
 | `agent-kit context [--session-id ID]` | Prints this session's own live `used_percentage` for concurrent-safe automatic handover |
-| `agent-kit doctor [--home DIR]` | Runs all 6 health checks across links, commands, guards, `heavy`, and placeholders |
+| `agent-kit doctor [--home DIR]` | Runs all 10 health checks across links, commands, guards, `heavy`, placeholders, tools, `programme`, and agent definitions |
 
 ---
 
@@ -168,14 +169,20 @@ Run the built-in health check at any time:
 agent-kit doctor
 ```
 
-`agent-kit doctor` checks six invariants and exits `0` only when all six pass:
+`agent-kit doctor` checks ten invariants and exits `0` only when all ten pass:
 
 1. Core `~/.agents/` symlinks, slash commands (`~/.claude`, `~/.cursor`, `~/.gemini`), and tool bridges exist.
 2. Zero broken symlinks exist across kit-managed folders.
 3. Safety guard check: `CODEX_GUARD=1 docker system prune --dry-run` prints `REFUSED` and exits `77`.
 4. Git passthrough check: `~/.local/bin/git --version` resolves the real Git binary cleanly without wrapper recursion and exits `0`.
-5. CPU load guard check: `heavy -- true` reads CPU cores and 1-minute load and exits `0`.
+5. CPU load guard check: `heavy --alone -- true` exits `0` and leaves no file in its state folder (`HEAVY_STATE_DIR`, default `/tmp/agent-kit-heavy-<uid>`).
 6. Zero raw `<PLACEHOLDER>` tags remain in active config files or guard scripts.
+7. Second guard check: `CODEX_GUARD=1 git push --dry-run` prints `REFUSED` and exits `77`.
+8. `python3`, `jq`, and `git` are on `PATH`.
+9. `agent-kit programme` makes a real folder in a scratch folder and leaves `personal/docs_template/` unchanged.
+10. Each Claude agent definition in `~/.claude/agents/` matches its role file. A role of the `claude` family with no definition fails.
+
+`doctor` also prints `[WARN]` (no failure) when `~/.local/bin` is not first on `PATH` or when Codex does not set `CODEX_GUARD`.
 
 To check Simplified Technical English compliance on any edited Markdown file:
 
@@ -211,7 +218,7 @@ Follow these five steps in order when the owner asks you to set up this reposito
 
 ### Step 3: Apply `agent-kit setup` and shell `PATH`
 
-1. Run `bash ./bin/agent-kit setup --update` (preserves existing `~/.claude/settings.json` hooks/plugins, `~/.codex/config.toml` MCPs, and skill `.venv` directories while wiring `~/.agents/`, 56 skills, 7 slash commands, Orca profiles, guards, and `models.md`).
+1. Run `bash ./bin/agent-kit setup --update`. `setup` never removes a real file or folder of the owner. A real file where a kit link must go moves to `~/.agents/.backup/<timestamp>/` first (for example an own `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, or `~/.gemini/skills/`). Each changed settings file gets a `.agent-kit.bak` copy beside it. Tell the owner each `backup` line that the command prints. (The command preserves existing `~/.claude/settings.json` hooks/plugins, `~/.codex/config.toml` MCPs, and skill `.venv` directories while wiring `~/.agents/`, 56 skills, 7 slash commands, Orca profiles, guards, and `models.md`).
 2. Ensure the snippet from `machine/shell-profile-snippet.sh` sits at the bottom of `~/.zshrc` (macOS) or `~/.bashrc` (Linux) so `$HOME/.local/bin` precedes `/opt/homebrew/bin` and `/usr/bin`.
 3. Register `playwright` and `agent-browser` user MCP servers from `machine/MACHINE.md` section (d) when not already registered.
 
@@ -221,7 +228,7 @@ Follow these five steps in order when the owner asks you to set up this reposito
 
 ### Step 5: Prove setup before reporting done
 
-1. Run `agent-kit doctor` and report all six `[PASS]` lines to the owner.
+1. Run `agent-kit doctor` and report every `[PASS]`, `[WARN]`, and `[FAIL]` line to the owner.
 
 ---
 
@@ -235,7 +242,7 @@ Follow these five steps in order when the owner asks you to set up this reposito
 | `personal/LESSONS.md` | 111 cross-project engineering and orchestration lessons |
 | `personal/models.md` | Single role-to-model table (`daily`, `parent`, `build`, `lead`, `lead_high`, `worker`, `fix`, `check`, `scribe`, `helper`) |
 | `personal/runners.md` | Exact CLI and subagent invocation rules for Claude, Codex, Gemini, and Orca |
-| `personal/roles/` | Role bodies (`lead.md`, `check.md`, `fix.md`, `scribe.md`) compiled by `agent-kit models` |
+| `personal/roles/` | Role bodies (`lead.md`, `check.md`, `fix.md`, `scribe.md`, `worker.md`, `helper.md`) compiled by `agent-kit models` into `~/.claude/agents/`. Run `agent-kit models` after each edit of a role file |
 | `personal/prompts/` | 8 entry contracts, 8 `shared/` guides (`team.md`, `planning.md`, `recipes.md`, `build-rules.md`, `verification.md`, `review-summary.md`, `debugging.md`, `worktrees.md`), 7 `companions/`, and 6 worked `examples/` |
 | `personal/docs_template/` | Programme memory template (`README.md`, `TODAY.md`, `brief.md`, `ledger.md`, `plan.md`, `Progress/`, `owner/`) |
 | `personal/skills/` | 56 reusable domain skills and `SKILLS.md` catalogue |

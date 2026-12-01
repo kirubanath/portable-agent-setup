@@ -8,6 +8,7 @@ Follow these rules whenever you edit product or test code.
 - Touch only files required for the current task. Revert stray formatting or debug logs before committing.
 - Never commit secrets, `.env` files, local SQLite scratch files, or temporary screenshots unless a phase explicitly stores baseline artifacts.
 - Never run `git stash` and never discard unknown edits that existed before your task.
+- Do not rely on `cd` to select a repository or worktree. Put `git -C <path>` on every git command. If a git command reports a branch that you did not expect, you addressed the wrong checkout: stop and check the path. Never switch the branch of the primary checkout.
 
 ## Test discipline
 
@@ -38,4 +39,6 @@ When writing a script for `Progress/steps.html`, start from `~/.agents/docs_temp
 ## Guard exits and machine safety
 
 - Exit code `77` (`REFUSED`) from any guard wrapper (`git`, `docker`, `make`, `ssh`, `aws`) is a hard stop. Report the exact message and wait for the owner.
+- Close only your own named browser session (`agent-browser --session <name> close`). Never run `agent-browser close --all`, because it closes the sessions of other agents.
+- Use cloud commands only to read: give an explicit profile and region, and use only describe, get, and list calls. Never call a secrets service, never read a decrypted parameter, and never list the names of credential variables.
 - Wrap heavy builds or wide test runs in `heavy -- <command>` when `heavy` sits on `PATH`.

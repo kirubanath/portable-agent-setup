@@ -18,4 +18,6 @@ Five filled files from one real small phase, made generic. The product is an inv
 - **STATE.md**: short. One line for each part with its status. Writes down the open point and the next command, so a fresh lead resumes in one read.
 - **check-verdict.md**: the verdict on line 1. One line for each critical point with its result, the file, the line and the real output. Separates a fault of the change from a fault of the environment.
 
+The folder `evidence/`, the file `phases/<n>/check.md`, and the words `READY` and `MERGE END` come from the run that these samples show. The prompts do not require them.
+
 `<WORKSPACE>` and `<REPO_PATH>` stay as placeholders. We invented all other names, hashes and numbers.

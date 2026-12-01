@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0, 1 December 2026
+- Independent audit of `v2.1.0`. A test reproduced each item below before the fix.
+- `agent-kit programme`: made a symlink to the template and then edited the template itself when `~/.agents/docs_template` was a link. It now copies the contents, and `doctor` tests this.
+- `agent-kit setup`: no longer removes a real file or folder that is in the way of a link. It moves the item to `~/.agents/.backup/<timestamp>/`. `agent-kit models` keeps a `.agent-kit.bak` copy of each settings file and merges only the model keys into Orca profiles.
+- `agent-kit setup --update`: leaves skills that Orca manages (`~/.agents/.orca-skill-digests/`) as they are.
+- `heavy`: `--alone` left its lock behind, so the second `--alone` job could never start. Rewritten with process ID files: a dead job never blocks, `--alone` waits for other heavy jobs, and other heavy jobs wait for it.
+- `docker` guard: a global option before the command (`docker --context x system prune`) passed the guard. Fixed.
+- `agent-kit spawn`: passes a real Orca terminal handle as `PARENT TERMINAL`, because the pane key is not a handle. It prints the screen of the new tab. It prints `NOT SPAWNED mode=manual` when it cannot open a chat.
+- Lead hand-back: a `lead` that runs as a subagent read the context figure of the `build` chat through `agent-kit context`. It now counts turns and compactions. `build` has a loop guard for fresh leads and a limit of three `FAIL` verdicts for each phase.
+- New role files `roles/worker.md` and `roles/helper.md`. `agent-kit models` writes six Claude agent definitions (`lead`, `check`, `fix`, `scribe`, `worker`, `helper`).
+- Prompt chain: `lead.md` now holds the worker-dispatch fallback and the rule for parallel parts. `check` gives `PASS`, `PASS WITH NOTES`, or `FAIL` on line 1. `brief.md` has a **Push** line that `build` obeys. `build` reads `brief.md` again after each landing, and continues in the same chat when no successor can start.
+- Restored rules from `v1.3.0`: `git -C` on each git command, read-only cloud calls, and no pass for an interrupted gate. Also: close only your own browser session, and a worker starts no workers. The owner reads a message for another team before it goes out.
+- `doctor`: also checks `git push` refusal, the `heavy --alone` lock, `python3` and `jq`, the `programme` command, `PATH` order, and `CODEX_GUARD`.
+
 ## 2.1.0, 1 December 2026
 - Complete role topology: adds `personal/prompts/shared/team.md` and wires vertical, peer, successor, and specialist (`scribe`, `check`, `fix`, `helper`) rules across all prompts and roles.
 - Concurrent-safe automatic handover: `statusline-command.sh` writes per-pane and per-session context JSON, `agent-kit context` reads each chat's own usage, and `agent-kit spawn` starts child or successor sessions across Orca, `tmux`, or fallback.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-kit: global CLI for portable-agent-setup (v2.0.0)
+# agent-kit: global CLI for portable-agent-setup (v2.2.0)
 #
 # Subcommands:
 #   agent-kit setup [--update] [--dry-run] [--home DIR]
@@ -7,7 +7,12 @@
 #   agent-kit init [folder] [--update] [--dry-run]
 #   agent-kit programme <name> [--start]
 #   agent-kit start <session|parent|build|phase|acceptance|lead|lead_high|worker> [target] [--print]
+#   agent-kit spawn <parent|build> <docs_dir> [--session NAME] [--successor-of PREV] [--parent-terminal HANDLE] [--dry-run]
+#   agent-kit context [--session-id ID]
 #   agent-kit doctor [--home DIR]
+#
+# Safety rule for setup and models: never delete a real file or directory of the user.
+# A real file or directory in the way moves to ~/.agents/.backup/<timestamp>/ first.
 
 set -euo pipefail
 
@@ -38,6 +43,30 @@ Commands:
   context [--session-id ID]                    Read this session's context percentage for automatic handover
   doctor [--home DIR]                          Check guards, git passthrough, heavy wrapper, symlinks, and placeholders
 EOF
+}
+
+BACKUP_STAMP="$(date +%Y%m%d-%H%M%S)-$$"
+
+# Move a real file or directory out of the way. A symlink holds no data, so it is only removed.
+backup_then_remove() {
+  local dst="$1" home_dir="$2"
+  if [[ -L "$dst" ]]; then
+    rm -f "$dst"
+  elif [[ -e "$dst" ]]; then
+    local rel="${dst#"$home_dir"/}" bdir="$home_dir/.agents/.backup/$BACKUP_STAMP"
+    mkdir -p "$bdir/$(dirname "$rel")"
+    mv "$dst" "$bdir/$rel"
+    echo "  backup      $dst -> $bdir/$rel"
+  fi
+}
+
+# The kit generates some plain files (slash commands, the Cursor rule). A file of that name that the kit
+# did not write belongs to the user: move it to the backup folder before the kit writes its own.
+backup_if_foreign() {
+  local dst="$1" marker="$2" home_dir="$3"
+  if [[ -f "$dst" && ! -L "$dst" ]] && ! grep -qF "$marker" "$dst" 2>/dev/null; then
+    backup_then_remove "$dst" "$home_dir"
+  fi
 }
 
 detect_host() {
@@ -139,6 +168,8 @@ descriptions = {
     "check": ("Independent high-effort checker for phase landings and critical diffs.", '"*"'),
     "fix": ("Focused fixer for worker parts that fail recheck.", '"*"'),
     "scribe": ("Fast document and HTML updater for parent, build, and daily chats.", "Read, Edit, Write, Bash, Grep, Glob"),
+    "worker": ("Code engineer for one recipe file inside its owned files. Give it the recipe path.", '"*"'),
+    "helper": ("Read-only researcher for large reads, code searches, and log summaries. Returns at most 150 words.", "Read, Write, Bash, Grep, Glob, WebFetch, WebSearch"),
 }
 
 agents_out = home / ".claude" / "agents"
@@ -148,6 +179,13 @@ if not dry_run:
 for role_name, (desc, tools_spec) in descriptions.items():
     cfg = rows[role_name]
     body_path = roles_dir / f"{role_name}.md"
+    out_file = agents_out / f"{role_name}.md"
+    if cfg["runner"] != "claude":
+        # A Claude agent definition cannot run another family. Start this role per runners.md instead.
+        if out_file.exists() and not dry_run:
+            out_file.unlink()
+        print(f"  agent role  {role_name} -> {cfg['runner']} family (no Claude agent file, start it per runners.md)")
+        continue
     body = body_path.read_text(encoding="utf-8").lstrip()
     frontmatter = (
         f"---\n"
@@ -158,7 +196,6 @@ for role_name, (desc, tools_spec) in descriptions.items():
         f"tools: {tools_spec}\n"
         f"---\n\n"
     )
-    out_file = agents_out / f"{role_name}.md"
     if not dry_run:
         out_file.write_text(frontmatter + body, encoding="utf-8")
     print(f"  agent role  {out_file} -> {cfg['model_id']} ({cfg['effort']})")
@@ -180,6 +217,7 @@ if settings_file.exists():
             ms[r["model_id"]] = {"effortLevel": r["effort"]}
     data["modelSettings"] = ms
     if not dry_run:
+        shutil.copyfile(settings_file, settings_file.with_name("settings.json.agent-kit.bak"))
         settings_file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(f"  claude cfg  {settings_file} -> default={data['model']} ({data['effortLevel']}), subagent={helper['model_id']}")
 
@@ -188,9 +226,27 @@ if settings_file.exists():
         for prof in sorted(orca_base.iterdir()):
             prof_home = prof / "home"
             if (prof / "profile.json").is_file() and prof_home.is_dir():
+                prof_settings = prof_home / "settings.json"
+                # Merge only the keys that models.md owns. A profile keeps its own hooks, plugins, and permissions.
+                if prof_settings.is_file():
+                    try:
+                        pdata = json.loads(prof_settings.read_text(encoding="utf-8"))
+                    except ValueError:
+                        print(f"  orca skip   {prof_settings} (not valid JSON, left untouched)")
+                        continue
+                else:
+                    pdata = json.loads(json.dumps(data))
+                pdata["model"] = data["model"]
+                pdata["effortLevel"] = data["effortLevel"]
+                pdata["modelSettings"] = ms
+                pdata.setdefault("env", {})["CLAUDE_CODE_SUBAGENT_MODEL"] = helper["model_id"]
+                if "statusLine" in data:
+                    pdata.setdefault("statusLine", data["statusLine"])
                 if not dry_run:
-                    shutil.copyfile(settings_file, prof_home / "settings.json")
-                print(f"  orca sync   {prof_home / 'settings.json'}")
+                    if prof_settings.is_file():
+                        shutil.copyfile(prof_settings, prof_settings.with_name("settings.json.agent-kit.bak"))
+                    prof_settings.write_text(json.dumps(pdata, indent=2) + "\n", encoding="utf-8")
+                print(f"  orca sync   {prof_settings} (model, effort, and subagent keys only)")
 
 codex_cfg = home / ".codex" / "config.toml"
 codex_role = rows["daily"] if rows["daily"]["runner"] == "codex" else (rows["worker"] if rows["worker"]["runner"] == "codex" else None)
@@ -200,6 +256,7 @@ if codex_cfg.exists() and codex_role is not None:
     txt = re.sub(r'(?m)^model_reasoning_effort\s*=\s*"[^"]*"', f'model_reasoning_effort = "{codex_role["effort"]}"', txt, count=1)
     txt = re.sub(r'(?m)^default_subagent_model\s*=\s*"[^"]*"', f'default_subagent_model = "{codex_role["model_id"]}"', txt, count=1)
     if not dry_run:
+        shutil.copyfile(codex_cfg, codex_cfg.with_name("config.toml.agent-kit.bak"))
         codex_cfg.write_text(txt, encoding="utf-8")
     print(f"  codex cfg   {codex_cfg} -> {codex_role['model_id']} ({codex_role['effort']})")
 PY
@@ -218,6 +275,13 @@ cmd_setup() {
     shift
   done
 
+  if (( dry_run == 0 )); then
+    mkdir -p "$target_home"
+  fi
+  if [[ -d "$target_home" ]]; then
+    target_home="$(cd "$target_home" && pwd)"
+  fi
+
   local host cores stop_load tmp_path
   host="$(detect_host)"
   cores="$(detect_cores)"
@@ -235,23 +299,8 @@ cmd_setup() {
     echo "  symlink     $dst -> $src"
     if (( dry_run == 0 )); then
       mkdir -p "$(dirname "$dst")"
-      rm -rf "$dst"
+      backup_then_remove "$dst" "$target_home"
       ln -s "$src" "$dst"
-    fi
-  }
-
-  write_file() {
-    local dst="$1" content="$2" mode="${3:-}"
-    if [[ -e "$dst" && "$update" == "0" ]]; then
-      echo "  kept yours  $dst"
-      return
-    fi
-    echo "  write       $dst"
-    if (( dry_run == 0 )); then
-      mkdir -p "$(dirname "$dst")"
-      rm -f "$dst"
-      printf "%s" "$content" > "$dst"
-      [[ -n "$mode" ]] && chmod "$mode" "$dst"
     fi
   }
 
@@ -279,7 +328,8 @@ EOF
   if (( dry_run == 0 )); then
     mkdir -p "$target_home/.agents/skills" "$target_home/.claude/skills"
     for retired in close handover; do
-      rm -rf "$target_home/.agents/skills/$retired" "$target_home/.claude/skills/$retired"
+      backup_then_remove "$target_home/.claude/skills/$retired" "$target_home"
+      backup_then_remove "$target_home/.agents/skills/$retired" "$target_home"
     done
   fi
   local s name dst_skill claude_link
@@ -288,13 +338,16 @@ EOF
     dst_skill="$target_home/.agents/skills/$name"
     claude_link="$target_home/.claude/skills/$name"
     if [[ -e "$dst_skill" || -L "$dst_skill" ]]; then
-      if (( update == 1 )); then
+      if (( update == 1 )) && [[ -e "$target_home/.agents/.orca-skill-digests/$name" ]]; then
+        # Orca installs and updates this skill itself. The copy in the kit is only for a computer without Orca.
+        echo "  skill kept  $dst_skill (managed by Orca)"
+      elif (( update == 1 )); then
         echo "  skill upd   $dst_skill"
         if (( dry_run == 0 )); then
           if command -v rsync >/dev/null 2>&1 && [[ ! -L "$dst_skill" ]]; then
             rsync -a --delete --exclude='.venv' "${s%/}/" "$dst_skill/"
           else
-            rm -rf "$dst_skill"
+            backup_then_remove "$dst_skill" "$target_home"
             cp -a "${s%/}" "$dst_skill"
           fi
         fi
@@ -306,7 +359,8 @@ EOF
       fi
     fi
     if (( dry_run == 0 )); then
-      ln -sfn "$dst_skill" "$claude_link"
+      backup_then_remove "$claude_link" "$target_home"
+      ln -s "$dst_skill" "$claude_link"
     fi
   done
 
@@ -327,6 +381,9 @@ EOF
   for entry in "${pairs[@]}"; do
     IFS=":" read -r cmd file desc <<< "$entry"
     if (( dry_run == 0 )); then
+      backup_if_foreign "$target_home/.claude/commands/$cmd.md" "/.agents/prompts/" "$target_home"
+      backup_if_foreign "$target_home/.cursor/commands/$cmd.md" "/.agents/prompts/" "$target_home"
+      backup_if_foreign "$target_home/.gemini/commands/$cmd.toml" "/.agents/prompts/" "$target_home"
       printf -- "---\ndescription: %s\n---\n\nRead %s%s/.agents/prompts/%s%s (or %s./prompts/%s%s if present in this repository) and follow it for this session.\n\n\$ARGUMENTS\n" \
         "$desc" "$bt" "$target_home" "$file" "$bt" "$bt" "$file" "$bt" > "$target_home/.claude/commands/$cmd.md"
       cp "$target_home/.claude/commands/$cmd.md" "$target_home/.cursor/commands/$cmd.md"
@@ -346,6 +403,7 @@ EOF
   echo "  cursor rule $target_home/.cursor/rules/working-style.mdc"
   if (( dry_run == 0 )); then
     mkdir -p "$target_home/.cursor/rules"
+    backup_if_foreign "$target_home/.cursor/rules/working-style.mdc" "/.agents/WORKING-STYLE.md" "$target_home"
     sed "s|<HOME>|$target_home|g" "$KIT/machine/cursor/working-style.mdc" > "$target_home/.cursor/rules/working-style.mdc"
   fi
 
@@ -433,11 +491,11 @@ EOF
       [[ -d "$prof" && -f "$prof/profile.json" && -d "$prof/home" ]] || continue
       echo "  orca link   $prof/home/{LESSONS.md,agents,commands,skills}"
       if (( dry_run == 0 )); then
-        ln -sfn "$target_home/.claude/LESSONS.md" "$prof/home/LESSONS.md"
-        rm -rf "$prof/home/agents" "$prof/home/commands"
-        ln -s "$target_home/.claude/agents" "$prof/home/agents"
-        ln -s "$target_home/.claude/commands" "$prof/home/commands"
-        ln -sfn "$target_home/.claude/skills" "$prof/home/skills"
+        local pitem
+        for pitem in LESSONS.md agents commands skills; do
+          backup_then_remove "$prof/home/$pitem" "$target_home"
+          ln -s "$target_home/.claude/$pitem" "$prof/home/$pitem"
+        done
         if [[ -f "$target_home/.claude/statusline-command.sh" ]]; then
           cp "$target_home/.claude/statusline-command.sh" "$prof/home/statusline-command.sh"
           chmod 755 "$prof/home/statusline-command.sh"
@@ -531,20 +589,30 @@ cmd_programme() {
   base="$(detect_base_branch ".")"
   today="$(date +%Y-%m-%d)"
 
-  cp -R "$tpl_dir" "$prog_dir"
+  # Copy the contents, not the path. ~/.agents/docs_template is a symlink, and a plain copy of a symlink
+  # makes a second link to the template, so the edits below would change the template itself.
+  mkdir "$prog_dir"
+  cp -R "$tpl_dir/." "$prog_dir/"
   local f
-  for f in "$prog_dir/README.md" "$prog_dir/Progress/progress.html" "$prog_dir/Progress/steps.html"; do
-    [[ -f "$f" ]] || continue
-    python3 - "$f" "$prog_dir" "$base" "$today" <<'PY'
-import sys
+  python3 - "$prog_dir" "$base" "$today" <<'PY'
+import re, sys
 from pathlib import Path
-p = Path(sys.argv[1])
-txt = p.read_text(encoding="utf-8")
-txt = txt.replace("<PROGRAMME>", sys.argv[2]).replace("PROGRAMME", sys.argv[2])
-txt = txt.replace("<BASE_BRANCH>", sys.argv[3]).replace("<DATE>", sys.argv[4]).replace("DATE", sys.argv[4])
-p.write_text(txt, encoding="utf-8")
+root, base, today = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+for p in root.rglob("*"):
+    if not p.is_file() or p.suffix not in (".md", ".html", ".sh"):
+        continue
+    txt = p.read_text(encoding="utf-8")
+    new = txt.replace("<PROGRAMME>", root.name).replace("<BASE_BRANCH>", base)
+    if p.name != "permissions.md":
+        # permissions.md keeps <DATE> as the pattern for each later grant.
+        new = new.replace("<DATE>", today)
+    if p.name in ("README.md", "progress.html", "steps.html"):
+        # These three templates also use the bare words as placeholders.
+        new = re.sub(r"\bPROGRAMME\b", root.name, new)
+        new = re.sub(r"\bDATE\b", today, new)
+    if new != txt:
+        p.write_text(new, encoding="utf-8")
 PY
-  done
 
   echo "Created ./$prog_dir (base branch: $base)."
   if (( auto_start == 1 )); then
@@ -579,7 +647,7 @@ cmd_start() {
     acceptance) model_role="daily";     prompt_file="acceptance-loop.md"; context_prefix="${target}" ;;
     lead)       model_role="lead";      prompt_file="lead.md";            context_prefix="${target}" ;;
     lead_high)  model_role="lead_high"; prompt_file="lead.md";            context_prefix="${target}" ;;
-    worker)     model_role="worker";    prompt_file="shared/recipes.md";  context_prefix="${target}" ;;
+    worker)     model_role="worker";    prompt_file="../roles/worker.md"; context_prefix="${target:+RECIPE: $target}" ;;
     *) echo "Unknown start role '$role' (expected session|parent|build|phase|acceptance|lead|lead_high|worker)" >&2; exit 2 ;;
   esac
 
@@ -653,6 +721,17 @@ cmd_spawn() {
 
   [[ -n "$session_name" ]] || session_name="$(basename "$docs_dir")-${role}-1"
 
+  local have_orca=0
+  if command -v orca >/dev/null 2>&1 && { [[ -n "${ORCA_PANE_KEY:-}" ]] || orca terminal list >/dev/null 2>&1; }; then
+    have_orca=1
+  fi
+
+  # A new build chat reports to the terminal that starts it. ORCA_PANE_KEY is not a terminal handle,
+  # so ask Orca for the real handle (term_...) of the calling terminal.
+  if [[ -z "$parent_term" && -z "$successor_of" && "$role" == "build" && "$have_orca" == "1" && "$dry_run" == "0" ]]; then
+    parent_term="$(orca terminal show --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["terminal"]["handle"])' 2>/dev/null || true)"
+  fi
+
   local extra="$docs_dir SESSION NAME: $session_name."
   [[ -n "$parent_term" ]] && extra="$extra PARENT TERMINAL: $parent_term."
   if [[ -n "$successor_of" ]]; then
@@ -668,16 +747,32 @@ cmd_spawn() {
     return 0
   fi
 
-  if command -v orca >/dev/null 2>&1 && { [[ -n "${ORCA_PANE_KEY:-}" ]] || orca terminal list >/dev/null 2>&1; }; then
-    local create_json term_id=""
-    create_json="$(orca terminal create --worktree "path:$PWD" --title "$session_name" --command "$launch_cmd" --json 2>/dev/null || true)"
-    if [[ -n "$create_json" ]]; then
-      term_id="$(printf '%s' "$create_json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("terminalId") or d.get("id") or d.get("handle") or "")' 2>/dev/null || true)"
+  if (( have_orca == 1 )); then
+    local create_json="" term_id="" attempt
+    # Attempt 1: the current folder is an Orca workspace. Attempt 2: it is not (a subfolder or a plain folder),
+    # so open the tab in the current Orca workspace and change to this folder first.
+    for attempt in 1 2; do
+      if (( attempt == 1 )); then
+        create_json="$(orca terminal create --worktree "path:$PWD" --title "$session_name" --command "$launch_cmd" --json 2>/dev/null || true)"
+      else
+        create_json="$(orca terminal create --title "$session_name" --command "cd $(printf '%q' "$PWD") && $launch_cmd" --json 2>/dev/null || true)"
+      fi
+      term_id="$(printf '%s' "$create_json" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+r = d.get("result") if isinstance(d.get("result"), dict) else {}
+t = r.get("terminal") if isinstance(r.get("terminal"), dict) else {}
+print(t.get("handle") or r.get("handle") or "")' 2>/dev/null || true)"
+      [[ -n "$term_id" ]] && break
+    done
+    if [[ -z "$term_id" ]]; then
+      echo "Orca did not create a terminal. Its last reply: $(printf '%s' "$create_json" | tr -d '\n' | cut -c1-300)" >&2
     fi
     if [[ -n "$term_id" ]]; then
       sleep 3
-      orca terminal read --terminal "$term_id" --screen >/dev/null 2>&1 || true
       echo "SPAWNED mode=orca session=$session_name terminal=$term_id"
+      echo "Screen of the new terminal after 3 seconds (if it waits at a prompt, answer it with: orca terminal send --terminal $term_id --text <answer> --enter):"
+      orca terminal read --terminal "$term_id" --screen 2>/dev/null | tail -n 15 || echo "  (screen not readable, run: orca terminal read --terminal $term_id --screen)"
       return 0
     fi
   fi
@@ -688,8 +783,13 @@ cmd_spawn() {
     return 0
   fi
 
-  echo "READY TO CLOSE ($docs_dir)"
-  echo "Session: $session_name"
+  # No Orca and no tmux: this command cannot open a new chat. A person must run the start command.
+  echo "NOT SPAWNED mode=manual session=$session_name ($docs_dir)"
+  if [[ -n "$successor_of" ]]; then
+    echo "READY TO CLOSE: the checkpoint of $successor_of is complete. Start the successor in a new terminal:"
+  else
+    echo "Start this chat in a new terminal:"
+  fi
   echo "Start command: $launch_cmd"
 }
 
@@ -705,6 +805,10 @@ cmd_context() {
   done
 
   local ctx_dir="$HOME/.agents/.runtime/context" candidate=""
+  # Sessions that ended long ago leave files behind. Remove them so a reused process ID never reads old data.
+  if [[ -d "$ctx_dir" ]]; then
+    find "$ctx_dir" -name '*.json' -mtime +7 -delete 2>/dev/null || true
+  fi
   if [[ -n "$sid" && -f "$ctx_dir/session-$sid.json" ]]; then
     candidate="$ctx_dir/session-$sid.json"
   elif [[ -n "${ORCA_PANE_KEY:-}" && -f "$ctx_dir/pane-${ORCA_PANE_KEY}.json" ]]; then
@@ -816,6 +920,17 @@ cmd_doctor() {
     fails=$(( fails + 1 ))
   fi
 
+  set +e
+  guard_out="$(PATH="$target_home/.local/bin:$PATH" CODEX_GUARD=1 git push --dry-run 2>&1)"
+  guard_rc=$?
+  set -e
+  if [[ "$guard_rc" -eq 77 && "$guard_out" == *"REFUSED"* ]]; then
+    echo "  [PASS] guard wrapper refused 'git push' with exit 77"
+  else
+    echo "  [FAIL] guard wrapper expected exit 77 + REFUSED for 'git push', got exit=$guard_rc"
+    fails=$(( fails + 1 ))
+  fi
+
   # 4. Git passthrough check
   if PATH="$target_home/.local/bin:$PATH" git --version >/dev/null 2>&1; then
     echo "  [PASS] git passthrough wrapper exited 0"
@@ -825,12 +940,17 @@ cmd_doctor() {
   fi
 
   # 5. heavy wrapper check
-  if PATH="$target_home/.local/bin:$PATH" heavy -- true >/dev/null 2>&1; then
-    echo "  [PASS] heavy load-guard wrapper exited 0"
+  # HEAVY_MAX_LOAD is set high so a busy computer does not make this check wait or fail.
+  local heavy_tmp
+  heavy_tmp="$(mktemp -d)"
+  if PATH="$target_home/.local/bin:$PATH" HEAVY_MAX_LOAD=100000 HEAVY_STATE_DIR="$heavy_tmp" heavy --alone -- true >/dev/null 2>&1 \
+    && [[ -z "$(find "$heavy_tmp" -type f 2>/dev/null)" ]]; then
+    echo "  [PASS] heavy load-guard wrapper exited 0 and released its --alone lock"
   else
-    echo "  [FAIL] heavy load-guard wrapper failed"
+    echo "  [FAIL] heavy load-guard wrapper failed or left its --alone lock behind"
     fails=$(( fails + 1 ))
   fi
+  rm -rf "$heavy_tmp"
 
   # 6. Raw <PLACEHOLDER> scan in active machine/personal config files
   local ph_hits=""
@@ -851,6 +971,71 @@ cmd_doctor() {
     fails=$(( fails + 1 ))
   else
     echo "  [PASS] 0 raw <PLACEHOLDER> tags in installed configs and guards"
+  fi
+
+  # 7. Tools that the kit calls
+  local tool missing_tools=""
+  for tool in python3 jq git; do
+    command -v "$tool" >/dev/null 2>&1 || missing_tools="$missing_tools $tool"
+  done
+  if [[ -n "$missing_tools" ]]; then
+    echo "  [FAIL] missing tools:$missing_tools (the status line needs jq to record context for automatic handover)"
+    fails=$(( fails + 1 ))
+  else
+    echo "  [PASS] python3, jq, and git are installed"
+  fi
+
+  # 8. A new programme folder is a real copy, and the template stays unchanged
+  local prog_tmp tpl_sum_before tpl_sum_after
+  prog_tmp="$(mktemp -d)"
+  tpl_sum_before="$(cat "$KIT"/personal/docs_template/README.md "$KIT"/personal/docs_template/Progress/*.html | cksum)"
+  if (cd "$prog_tmp" && HOME="$target_home" bash "$KIT/bin/agent-kit" programme doctor-probe >/dev/null 2>&1) \
+    && [[ -d "$prog_tmp/docs_doctor_probe" && ! -L "$prog_tmp/docs_doctor_probe" ]] \
+    && grep -q "docs_doctor_probe" "$prog_tmp/docs_doctor_probe/README.md"; then
+    tpl_sum_after="$(cat "$KIT"/personal/docs_template/README.md "$KIT"/personal/docs_template/Progress/*.html | cksum)"
+    if [[ "$tpl_sum_before" == "$tpl_sum_after" ]]; then
+      echo "  [PASS] agent-kit programme made a real folder and left the template unchanged"
+    else
+      echo "  [FAIL] agent-kit programme changed the template in $KIT/personal/docs_template"
+      fails=$(( fails + 1 ))
+    fi
+  else
+    echo "  [FAIL] agent-kit programme did not make a real programme folder"
+    fails=$(( fails + 1 ))
+  fi
+  rm -rf "$prog_tmp"
+
+  # 9. Claude agent definitions match the role files (a role edit needs `agent-kit models`)
+  local stale_roles="" role_file agent_file
+  for role_file in "$target_home"/.agents/roles/*.md; do
+    [[ -f "$role_file" ]] || continue
+    agent_file="$target_home/.claude/agents/$(basename "$role_file")"
+    if [[ ! -f "$agent_file" ]]; then
+      # A role of another family has no Claude agent file. A claude-family role must have one.
+      if grep -qE "^\| *\`$(basename "$role_file" .md)\` *\| *\`claude\`" "$target_home/.agents/models.md" 2>/dev/null; then
+        stale_roles="$stale_roles $(basename "$role_file" .md)(missing)"
+      fi
+      continue
+    fi
+    if ! python3 -c 'import sys; a=open(sys.argv[1],encoding="utf-8").read(); r=open(sys.argv[2],encoding="utf-8").read().lstrip(); sys.exit(0 if a.endswith(r) else 1)' "$agent_file" "$role_file"; then
+      stale_roles="$stale_roles $(basename "$role_file" .md)"
+    fi
+  done
+  if [[ -n "$stale_roles" ]]; then
+    echo "  [FAIL] Claude agent definitions are missing or older than their role files:$stale_roles. Run: agent-kit models"
+    fails=$(( fails + 1 ))
+  else
+    echo "  [PASS] Claude agent definitions match the role files"
+  fi
+
+  # 10. Guards only work when their folder comes first on PATH and Codex sets CODEX_GUARD (warnings, not failures)
+  if [[ "$target_home" == "$HOME" ]]; then
+    if [[ "$(command -v git 2>/dev/null)" != "$target_home/.local/bin/git" ]]; then
+      echo "  [WARN] $target_home/.local/bin is not first on PATH in this shell, so the guard wrappers do not run. Add machine/shell-profile-snippet.sh to your shell profile."
+    fi
+  fi
+  if [[ -f "$target_home/.codex/config.toml" ]] && ! grep -qE '^CODEX_GUARD *= *"1"' "$target_home/.codex/config.toml"; then
+    echo "  [WARN] $target_home/.codex/config.toml does not set CODEX_GUARD = \"1\" under [shell_environment_policy.set], so the guard wrappers stay off in Codex."
   fi
 
   if (( fails > 0 )); then

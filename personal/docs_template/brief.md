@@ -17,5 +17,6 @@ This file tells the `build` chat what to run right now.
 ## Run rules
 
 - Run until every released phase above lands or hits a real product or guard blocker.
+- **Push:** allowed for a phase branch and its draft pull request after a `check` verdict of `PASS` or `PASS WITH NOTES`. Never push to the base branch and never force-push. (When the owner wants to see each branch first, replace this line with: **Push:** wait for the owner's go. Write `READY` in `ledger.md`.)
 - Respect computer load and browser limits (`~/.agents/WORKING-STYLE.md` section 13 and `~/.agents/machine.md`).
 - Hand over automatically (`~/.agents/prompts/handover.md`) when `agent-kit context` reaches `used_percentage >= 65`, after one compaction, or around 100 turns.

@@ -21,6 +21,7 @@ Read `./AGENTS.md` first for exact build, lint, typecheck, and test commands. Wh
 - Check the real exit code of every command. Never pipe test runners through `tail` or `grep` without `set -o pipefail`, because that hides non-zero exit codes.
 - Treat warnings on lines you touched as items to fix when the project enforces clean lints.
 - Never skip hooks (`--no-verify`) or disable tests to make a gate green.
+- A gate that stopped early, timed out, or did not run all its cases did not pass. Keep its exit code and log, and name the cases that did not run. An exit code `137` or a timeout is not proof of a product defect.
 
 ## UI proof when screens change
 

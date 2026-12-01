@@ -2,6 +2,7 @@
 
 Write this file at the end of every phase (`phase.md` or `lead.md`) for a reviewer who did not watch the run.
 Keep the tone factual and plain. Link to files instead of pasting long logs.
+For a small phase, keep all nine headings and write `not applicable` under a heading that has no content.
 
 ## Nine ordered sections
 

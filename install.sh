@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backwards-compatible wrapper around bin/agent-kit (v2.0.0).
+# Backwards-compatible wrapper around bin/agent-kit (v2.2.0).
 #
 #   ./install.sh setup   [--apply] [--update] [--home DIR]   (alias for personal + machine)
 #   ./install.sh personal [--apply] [--update] [--home DIR]
