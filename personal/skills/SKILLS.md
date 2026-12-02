@@ -1,6 +1,6 @@
 # Skills catalogue
 
-56 domain skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
+58 domain skills. OWN means written for this setup. THIRD-PARTY means installed from a public source.
 Lifecycle prompts (`session`, `parent`, `build`, `phase`, `handover`, `close`, `acceptance-loop`) live in `personal/prompts/` and install as zero-token slash commands instead of skills.
 
 | Skill | Purpose | Origin | Source or install | Works in |
@@ -22,7 +22,9 @@ Lifecycle prompts (`session`, `parent`, `build`, `phase`, `handover`, `close`, `
 | find-skills | Find and install skills. | THIRD-PARTY | `npx skills add vercel-labs/skills --skill find-skills` | Both |
 | orca-cli | Drive Orca worktrees, terminals and browser through `orca`. | THIRD-PARTY | `npx skills add stablyai/orca --skill orca-cli` | Both (needs Orca) |
 | orchestration | Coordinate supervised Orca workers. | THIRD-PARTY | `npx skills add stablyai/orca --skill orchestration` | Both (needs Orca) |
-| computer-use | GUI control of local app windows through `orca computer`. | THIRD-PARTY | Orca bundle (stablyai/orca) | Both (needs Orca) |
+| orca-computer-use | GUI control of local app windows through `orca computer`. | THIRD-PARTY | Orca bundle (stablyai/orca). Orca updates it | Both (needs Orca) |
+| drawio-skill | Make and edit draw.io diagrams as `.drawio` files. You start it by name (`/drawio-skill`). | THIRD-PARTY | `npx skills add Agents365-ai/drawio-skill` | Both (needs `python3`) |
+| modern-web-guidance | Search current guides for HTML, CSS, and client JavaScript before web work. | THIRD-PARTY | `npx skills add GoogleChrome/modern-web-guidance` | Both |
 | reverse-engineer-anything | Reverse engineer binaries and packaged apps with REA. | THIRD-PARTY | REA skill, source not recorded (CLI `npx -y rea-agents`) | Both |
 | ask-matt | Route a request to the right engineering skill. | THIRD-PARTY | `/plugin install mattpocock-skills@claude-plugins-official` or `npx skills add mattpocock/skills` | Both |
 | claude-handoff | Start a fresh background agent with a compact handoff. | THIRD-PARTY | same as ask-matt (mattpocock/skills) | Claude Code |
@@ -74,3 +76,5 @@ Lifecycle prompts (`session`, `parent`, `build`, `phase`, `handover`, `close`, `
 8. Record the source of each new skill in this table and in `~/.agents/.skill-lock.json` when the CLI writes it.
 9. `md-to-pdf` needs `scripts/setup.sh` on each machine. It builds a local `.venv` that the kit leaves out.
 10. `claude-usage-export` needs `ccusage`. `asana-sync` and `slack-thread-sync` need their MCP servers.
+11. A skill that you install on one computer is in `~/.agents/skills/` only. Run `agent-kit setup --update` to give it the link in `~/.claude/skills/`. `agent-kit doctor` fails while a skill has no link.
+12. To make that skill portable, copy its folder into `personal/skills/` of this repository, add a row to this table, and commit.

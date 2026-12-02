@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-kit: global CLI for portable-agent-setup (v2.2.1)
+# agent-kit: global CLI for portable-agent-setup (v2.2.2)
 #
 # Subcommands:
 #   agent-kit setup [--update] [--dry-run] [--home DIR]
@@ -325,10 +325,10 @@ cmd_setup() {
 EOF
   fi
 
-  # 3. Domain skills (56) + cleanup of retired close/handover skill stubs
+  # 3. Domain skills (58) + cleanup of retired skill names (computer-use is now orca-computer-use)
   if (( dry_run == 0 )); then
     mkdir -p "$target_home/.agents/skills" "$target_home/.claude/skills"
-    for retired in close handover; do
+    for retired in close handover computer-use; do
       backup_then_remove "$target_home/.claude/skills/$retired" "$target_home"
       backup_then_remove "$target_home/.agents/skills/$retired" "$target_home"
     done
@@ -362,6 +362,28 @@ EOF
     if (( dry_run == 0 )); then
       backup_then_remove "$claude_link" "$target_home"
       ln -s "$dst_skill" "$claude_link"
+    fi
+  done
+
+  # A skill that the owner installed after setup (for example with "npx skills add") is only in ~/.agents/skills.
+  # Claude Code reads ~/.claude/skills, so give each such skill its link. A real folder in the way is kept.
+  local local_skill
+  for local_skill in "$target_home"/.agents/skills/*/; do
+    [[ -f "${local_skill}SKILL.md" ]] || continue
+    name="$(basename "${local_skill%/}")"
+    claude_link="$target_home/.claude/skills/$name"
+    [[ -e "$KIT/personal/skills/$name" ]] && continue
+    if [[ -L "$claude_link" && -e "$claude_link" ]]; then
+      continue
+    fi
+    if [[ -e "$claude_link" && ! -L "$claude_link" ]]; then
+      echo "  skill WARN  $claude_link is a real folder, not a link to ~/.agents/skills/$name. Remove one of the two copies."
+      continue
+    fi
+    echo "  skill link  $claude_link (local skill, not in the kit)"
+    if (( dry_run == 0 )); then
+      rm -f "$claude_link"
+      ln -s "$target_home/.agents/skills/$name" "$claude_link"
     fi
   done
 
@@ -1029,7 +1051,31 @@ cmd_doctor() {
     echo "  [PASS] Claude agent definitions match the role files"
   fi
 
-  # 10. Guards only work when their folder comes first on PATH and Codex sets CODEX_GUARD (warnings, not failures)
+  # 10. Each skill in ~/.agents/skills has its link in ~/.claude/skills, and no skill name occurs twice
+  local skill_dir skill_name skill_problems="" dup_names=""
+  for skill_dir in "$target_home"/.agents/skills/*/; do
+    [[ -f "${skill_dir}SKILL.md" ]] || continue
+    skill_name="$(basename "${skill_dir%/}")"
+    if [[ ! -L "$target_home/.claude/skills/$skill_name" ]]; then
+      skill_problems="$skill_problems $skill_name"
+    fi
+  done
+  dup_names="$(for skill_dir in "$target_home"/.agents/skills/*/; do
+    if [[ -f "${skill_dir}SKILL.md" ]]; then
+      awk '/^name:/ { sub(/^name:[ \t]*/, ""); print; exit }' "${skill_dir}SKILL.md"
+    fi
+  done | sort | uniq -d | tr '\n' ' ')"
+  if [[ -n "$skill_problems" ]]; then
+    echo "  [FAIL] skills in ~/.agents/skills with no link in ~/.claude/skills:$skill_problems. Run: agent-kit setup --update"
+    fails=$((fails + 1))
+  elif [[ -n "${dup_names// /}" ]]; then
+    echo "  [FAIL] two skill folders in ~/.agents/skills have the same name: $dup_names"
+    fails=$((fails + 1))
+  else
+    echo "  [PASS] each skill has its Claude link and a name of its own"
+  fi
+
+  # 11. Guards only work when their folder comes first on PATH and Codex sets CODEX_GUARD (warnings, not failures)
   if [[ "$target_home" == "$HOME" ]]; then
     if [[ "$(command -v git 2>/dev/null)" != "$target_home/.local/bin/git" ]]; then
       echo "  [WARN] $target_home/.local/bin is not first on PATH in this shell, so the guard wrappers do not run. Add machine/shell-profile-snippet.sh to your shell profile."

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.2, 2 December 2026
+- Skills audit. Two skills that the owner installed with `npx skills add` were in `~/.agents/skills/` with no link in `~/.claude/skills/`, so Claude Code did not find them.
+- `setup` now gives a link to each skill in `~/.agents/skills/` that has none, also when the skill is not in the kit.
+- `doctor` has an eleventh check: each skill has its Claude link, and no two skill folders have the same name.
+- New skills in the kit: `drawio-skill` and `modern-web-guidance` (58 skills).
+- The folder `computer-use` is now `orca-computer-use`, the name that Orca gives it. `setup` removes the old name, which gave one skill two entries.
+- `README.md`: new section "Add a skill".
+
 ## 2.2.1, 2 December 2026
 - `README.md`: new first part for a person or an agent that does not know the setup. It explains each word, what `agent-kit` is, which command to type, and a first programme step by step.
 - `heavy`: waits while free memory is under a floor (`HEAVY_MEM_FLOOR_GB`, default 4 GB, `0` for no check). It reads `MemAvailable` on Linux and `vm_stat` on macOS.

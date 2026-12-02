@@ -13,7 +13,7 @@ Follow the five-step section "For agents: install protocol" in `README.md`, endi
 |---|---|
 | `bin/agent-kit` | Global CLI (`setup`, `models`, `init`, `programme`, `start`, `spawn`, `context`, `doctor`) |
 | `install.sh` | Backwards-compatible wrapper that calls `bin/agent-kit` |
-| `personal/` | Symlinked into `~/.agents/`: `WORKING-STYLE.md`, `LESSONS.md`, `models.md`, `runners.md`, `roles/`, `prompts/`, and `docs_template/`. `CLAUDE.md` links to `~/.claude/CLAUDE.md`. `agent-kit setup --update` copies the 56 domain `skills/` (it does not link them) |
+| `personal/` | Symlinked into `~/.agents/`: `WORKING-STYLE.md`, `LESSONS.md`, `models.md`, `runners.md`, `roles/`, `prompts/`, and `docs_template/`. `CLAUDE.md` links to `~/.claude/CLAUDE.md`. `agent-kit setup --update` copies the 58 domain `skills/` (it does not link them) |
 | `machine/` | Cross-platform `bin/heavy`, Claude/Codex/Cursor templates, shell `PATH` snippet, `MACHINE.md`, `DEV-MACHINE.md`, and safety guards |
 | `project/` | Slim starter `AGENTS.template.md`, `CLAUDE.template.md`, and `tasks/` templates for `agent-kit init` |
 | `CHANGELOG.md` | Release history |
