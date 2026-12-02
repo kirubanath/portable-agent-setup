@@ -5,7 +5,7 @@
 - `heavy`: waits while free memory is under a floor (`HEAVY_MEM_FLOOR_GB`, default 4 GB, `0` for no check). It reads `MemAvailable` on Linux and `vm_stat` on macOS.
 - `parent.md`: fixes from a rehearsal of the `parent` prompt. It covers a folder that holds only the template. It asks the owner the push question in Pass 2. It gives `scribe` the full text of a new file.
 - `parent.md` and `handover.md`: a chat never answers the prompt that asks to trust a folder. The owner answers it.
-- From a build run on the files that `parent` wrote: a rule for file names under `tasks/` when two programmes share a repository, who squashes commits, and who writes the card of an owner step.
+- From a build run on the files that `parent` wrote: a rule for file names under `tasks/` when two programmes share a repository. Also who squashes commits, and who writes the card of an owner step.
 - `scribe` runs the STE linter after each Markdown edit. `steps.html` has a "Not ready yet" heading.
 
 ## 2.2.0, 1 December 2026
