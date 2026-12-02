@@ -6,6 +6,7 @@ Use this guide when a `lead` splits a phase into worker tasks and starts code wo
 
 Write each worker brief to `tasks/recipes/<phase>-<part>.md` before starting the worker. Keep one part small enough for one sitting and one clean commit.
 Paths under `tasks/` are relative to the primary checkout (the folder that holds `docs_<name>/`), not to the phase worktree. This keeps recipes and reports out of the phase diff. Write absolute paths in the recipe so the worker cannot mix up the two folders.
+When more than one programme runs in one repository, put the programme name first in each file name under `tasks/` (`tasks/recipes/<name>-<phase>-<part>.md`).
 Start the worker with the recipe path as its brief (`subagent_type: "worker"` in Claude Code, `~/.agents/roles/worker.md`).
 
 Every recipe contains these seven blocks:

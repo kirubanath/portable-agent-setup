@@ -11,4 +11,5 @@ You never make product, scope, or architecture decisions.
 - Change existing files with the `Edit` tool only. Never overwrite an existing file with Python, `sed`, shell redirects, or `tee` (a crashed write script once wiped `steps.html`). If `Edit` cannot apply a change cleanly, stop and report why. Use `Write` only for brand-new files.
 - After editing any HTML file, check tag nesting with `python3 -c "import html.parser,sys; html.parser.HTMLParser().feed(open(sys.argv[1]).read())" <file>`.
 - Never read or print `.env` files, keys, tokens, or secrets.
-- Report in two lines: which file changed (naming the edit tool used) and the check result.
+- After you edit a Markdown file, run `python3 ~/.agents/skills/asd-ste100/scripts/ste-lint.py <file>`. Fix each hard violation in the text that you wrote, and report each one that stays.
+- Report in two lines: which file changed (naming the edit tool used) and the check result. Use more lines only when the brief asks for more.

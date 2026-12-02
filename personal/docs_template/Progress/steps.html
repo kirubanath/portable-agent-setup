@@ -17,6 +17,7 @@
 <h2>B. Wait for my word (trigger named on the card)</h2>
 <h2>C. Any time</h2>
 <h2>D. Later</h2>
+<h2>Not ready yet</h2>
 <!-- card shape: <div class="short"><b class="t">N. title (time and effect)</b><p class="when"><b>When:</b> ...</p><p>...</p><pre>command</pre><p class="good">Good: expected last line</p></div> -->
 </div>
 <script>document.querySelectorAll("pre").forEach(function(pre){var b=document.createElement("button");b.className="copy";b.textContent="Copy";b.style.position="absolute";b.style.right="8px";b.style.top="6px";b.onclick=function(){navigator.clipboard.writeText(pre.innerText.replace(/Copy$/,"").trim());b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)};pre.appendChild(b)});</script>

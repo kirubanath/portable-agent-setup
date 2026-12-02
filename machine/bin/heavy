@@ -5,7 +5,11 @@
 #   heavy -- <command> [args...]           waits for load, and for a running --alone job to end
 #   heavy --alone -- <command> [args...]   also waits until no other heavy job runs, and blocks new ones
 #
-# Environment: HEAVY_MAX_LOAD (default: core count), HEAVY_MAX_WAIT_SECS (default 300),
+# It also waits until free memory is above a floor, because a computer that is short of memory
+# starts to swap or stops processes, and CPU load does not show that.
+#
+# Environment: HEAVY_MAX_LOAD (default: core count), HEAVY_MEM_FLOOR_GB (default 4, 0 = no memory check),
+# HEAVY_MAX_WAIT_SECS (default 300),
 # HEAVY_STATE_DIR (default /tmp/agent-kit-heavy-<uid>). Exit 75 means "still busy, did not start".
 
 set -euo pipefail
@@ -49,7 +53,23 @@ read_load1() {
   uptime | awk -F'load averages?: ' '{print $2}' | awk -F'[, ]+' '{print $1}'
 }
 
+# Memory that a new job can use, in whole GB. Prints nothing when the computer gives no figure.
+#   Linux: MemAvailable. macOS: free + inactive + speculative + purgeable pages (the system gives these back on demand).
+read_avail_gb() {
+  if [[ -r /proc/meminfo ]]; then
+    awk '/^MemAvailable:/ { printf "%d\n", $2 / 1048576; found = 1 } END { if (!found) exit 1 }' /proc/meminfo 2>/dev/null || true
+    return
+  fi
+  if command -v vm_stat >/dev/null 2>&1; then
+    vm_stat 2>/dev/null | awk '
+      /page size of/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+$/) ps = $i }
+      /^Pages (free|inactive|speculative|purgeable):/ { gsub(/\./, "", $NF); pages += $NF }
+      END { if (ps > 0 && pages > 0) printf "%d\n", pages * ps / 1073741824 }'
+  fi
+}
+
 CORES="${HEAVY_MAX_LOAD:-$(detect_cores)}"
+MEM_FLOOR="${HEAVY_MEM_FLOOR_GB:-4}"
 MAX_WAIT="${HEAVY_MAX_WAIT_SECS:-300}"
 STATE="${HEAVY_STATE_DIR:-/tmp/agent-kit-heavy-$(id -u)}"
 mkdir -p "$STATE/jobs"
@@ -132,8 +152,14 @@ while true; do
   reason=""
   load1="$(read_load1)"
   under="$(awk -v l="$load1" -v c="$CORES" 'BEGIN { print (l < c) ? 1 : 0 }')"
+  avail_gb=""
+  if [[ "$MEM_FLOOR" != "0" ]]; then
+    avail_gb="$(read_avail_gb)"
+  fi
   if [[ "$under" != "1" ]]; then
     reason="1m load ($load1) stayed >= $CORES"
+  elif [[ -n "$avail_gb" ]] && (( avail_gb < MEM_FLOOR )); then
+    reason="free memory (${avail_gb} GB) stayed under ${MEM_FLOOR} GB"
   elif alone_busy; then
     reason="a 'heavy --alone' job is running"
   elif (( alone == 1 )); then

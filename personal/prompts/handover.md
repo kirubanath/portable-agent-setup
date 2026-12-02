@@ -44,7 +44,7 @@ When all programme work finishes and needs no successor, run `~/.agents/prompts/
    ```
    Pass `--parent-terminal "<handle>"` as well when handing over a `build` chat linked to an Orca `parent` terminal.
 3. **What `agent-kit spawn` does:**
-   - **Inside Orca:** opens a new Orca tab on the role's model from `~/.agents/models.md`. It waits 3 seconds, then prints the new handle and the screen of the new tab. Read that screen. If the successor waits at a prompt (for example an update prompt), answer it with `orca terminal send --terminal <handle> --text <answer> --enter`.
+   - **Inside Orca:** opens a new Orca tab on the role's model from `~/.agents/models.md`. It waits 3 seconds, then prints the new handle and the screen of the new tab. Read that screen. If the successor waits at an update prompt, answer it with `orca terminal send --terminal <handle> --text <answer> --enter`. Never answer a prompt that asks to trust the folder. Tell the owner, and continue in this chat until the owner answers it.
    - **Inside `tmux` (without Orca):** opens a new `tmux` window running the successor command and prints the window name.
    - **Plain standalone terminal (no Orca, no `tmux`):** prints `NOT SPAWNED mode=manual`, `READY TO CLOSE`, and the exact one-line start command. When you are `parent`, give that command to the owner and end your turn. When you are `build` in an automatic handover, nobody is there to run it. Record the command in the `STATE` block, do not stop, and continue the run in this chat.
 4. **Loop guard:** if spawning fails once (an error, not the `NOT SPAWNED mode=manual` reply), retry at most once. On a second failure, record the error in `ledger.md` or `README.md`, notify `parent` or the owner, and stop. Never retry in a loop.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1, 2 December 2026
+- `README.md`: new first part for a person or an agent that does not know the setup. It explains each word, what `agent-kit` is, which command to type, and a first programme step by step.
+- `heavy`: waits while free memory is under a floor (`HEAVY_MEM_FLOOR_GB`, default 4 GB, `0` for no check). It reads `MemAvailable` on Linux and `vm_stat` on macOS.
+- `parent.md`: fixes from a rehearsal of the `parent` prompt. It covers a folder that holds only the template. It asks the owner the push question in Pass 2. It gives `scribe` the full text of a new file.
+- `parent.md` and `handover.md`: a chat never answers the prompt that asks to trust a folder. The owner answers it.
+- From a build run on the files that `parent` wrote: a rule for file names under `tasks/` when two programmes share a repository, who squashes commits, and who writes the card of an owner step.
+- `scribe` runs the STE linter after each Markdown edit. `steps.html` has a "Not ready yet" heading.
+
 ## 2.2.0, 1 December 2026
 - Independent audit of `v2.1.0`. A test reproduced each item below before the fix.
 - `agent-kit programme`: made a symlink to the template and then edited the template itself when `~/.agents/docs_template` was a link. It now copies the contents, and `doctor` tests this.

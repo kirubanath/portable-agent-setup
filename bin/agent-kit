@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-kit: global CLI for portable-agent-setup (v2.2.0)
+# agent-kit: global CLI for portable-agent-setup (v2.2.1)
 #
 # Subcommands:
 #   agent-kit setup [--update] [--dry-run] [--home DIR]
@@ -319,6 +319,7 @@ cmd_setup() {
 - **Computer:** \`$host\` (\`$cores\` CPU cores).
 - **Heavy start limit:** start heavy builds or test suites only when 1-minute load stays under \`$cores\`. Use \`heavy -- <command>\`.
 - **Heavy stop limit:** stop the newest heavy job if 1-minute load passes \`$stop_load\`.
+- **Memory floor:** \`heavy\` also waits while free memory is under 4 GB (\`HEAVY_MEM_FLOOR_GB\`).
 - **Browser cap:** keep at most 1 named \`agent-browser\` session per agent and 3 across \`$host\`. Close your session before reporting.
 - **Scratch storage:** never store durable work under \`$tmp_path\`.
 EOF
@@ -943,7 +944,7 @@ cmd_doctor() {
   # HEAVY_MAX_LOAD is set high so a busy computer does not make this check wait or fail.
   local heavy_tmp
   heavy_tmp="$(mktemp -d)"
-  if PATH="$target_home/.local/bin:$PATH" HEAVY_MAX_LOAD=100000 HEAVY_STATE_DIR="$heavy_tmp" heavy --alone -- true >/dev/null 2>&1 \
+  if PATH="$target_home/.local/bin:$PATH" HEAVY_MAX_LOAD=100000 HEAVY_MEM_FLOOR_GB=0 HEAVY_STATE_DIR="$heavy_tmp" heavy --alone -- true >/dev/null 2>&1 \
     && [[ -z "$(find "$heavy_tmp" -type f 2>/dev/null)" ]]; then
     echo "  [PASS] heavy load-guard wrapper exited 0 and released its --alone lock"
   else

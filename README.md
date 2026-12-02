@@ -1,11 +1,65 @@
-# Portable agent setup (`v2.2.0`)
+# Portable agent setup (`v2.2.1`)
 
-This repository holds a complete, vendor-neutral system for working with AI coding agents on macOS and Linux.
-It links one global `~/.agents/` home across Claude Code, Codex, Cursor, Gemini CLI, and Orca with zero prompt bloat at session start.
-It includes one global model table (`~/.agents/models.md`), 111 lessons, 56 domain skills, 6 subagent roles, 23 prompt contracts and guides, `agent-kit`, and safety guards.
-Every file holds zero secrets and zero company-specific paths, and every Markdown file passes Simplified Technical English linting (`ste-lint.py`) with zero violations.
+## What this is
 
-## Quick start (with an agent or by hand)
+An AI coding agent is a program that reads your code and changes it when you ask in plain words.
+Claude Code, Codex, Cursor, and Gemini CLI are such programs.
+Each program has its own settings, and none of them knows how you like to work.
+
+This repository gives all of them one shared set of rules, prompts, and safety checks.
+You install it one time on each computer. After that, each agent that you start follows the same rules.
+
+It gives you four things:
+
+1. **Rules.** Each agent reads your working rules and your lessons at the start of each chat.
+2. **Prompts for jobs.** You type a short command such as `/session` or `/parent`, and the agent follows a written procedure for that job.
+3. **A team for large work.** One chat makes the plan, a second chat runs the build, and helper agents write the code and check it.
+4. **Safety tools.** Small programs stop dangerous commands and stop the computer from getting too many heavy jobs at one time.
+
+Every file holds zero secrets and zero company-specific paths.
+
+## Words used in this file
+
+| Word | Meaning |
+|---|---|
+| Agent | An AI program that reads and changes code for you |
+| Chat | One conversation with an agent. A chat forgets everything when it ends |
+| Owner | You: the person who gives the goal and makes the decisions |
+| Prompt | A text file that tells an agent how to do one job |
+| Slash command | A short name that you type in a chat, such as `/session`. It tells the agent to read one prompt |
+| Subagent | A helper agent that a chat starts for one small task. It reports back and then ends |
+| Role | A named job in the team, such as `parent`, `build`, `lead`, or `worker` |
+| Model | The AI that does the thinking. Large models are smarter and cost more. Small models are faster |
+| `~/.agents/` | The folder in your home folder where the shared rules and prompts live after the install |
+| `agent-kit` | The command-line program of this repository. It installs, checks, and starts things |
+| Programme | One large piece of work with a plan and more than one phase. It has its own folder, `docs_<name>/` |
+| Phase | One part of a programme that an agent can build and test by itself |
+| Brief | The file `brief.md`. It tells the `build` chat which phases to run now |
+| Ledger | The file `ledger.md`. The `build` chat writes its progress there |
+| Worktree | A second copy of your repository on another Git branch, so that two agents do not edit the same files |
+| Skill | A folder of instructions for one special task, such as making a PDF |
+| Guard | A small program that refuses a dangerous command, such as `git push` from a worker |
+| `heavy` | A small program that waits for free CPU and free memory before it starts a large build or test run |
+| Orca | An optional desktop application that shows many agent chats in tabs. The setup works without it |
+
+## What `agent-kit` is
+
+`agent-kit` is one program with eight commands. You run it in a terminal.
+
+| You want to | Command |
+|---|---|
+| Install or update the setup on this computer | `agent-kit setup --update` |
+| Check that the install is healthy | `agent-kit doctor` |
+| Apply a change that you made in the model table | `agent-kit models` |
+| Add starter files to one of your repositories | `agent-kit init` |
+| Make the folder for a new programme | `agent-kit programme <name>` |
+| Start a chat for a role in this terminal | `agent-kit start <role>` |
+| Start a chat for a role in a new tab | `agent-kit spawn <parent or build> docs_<name>` |
+| Read how full the memory of this chat is | `agent-kit context` |
+
+You do not need most of these commands each day. The agents run them for you.
+
+## Install
 
 Clone this repository first:
 
@@ -16,11 +70,79 @@ cd ~/portable-agent-setup
 
 - **Option A (recommended, let an agent install it):** open Claude Code, Cursor, Codex, or Gemini CLI in this folder and send:
   `Read README.md and run the section "For agents: install protocol" to set up my computer.`
-- **Option B (manual CLI install in two commands):**
+- **Option B (two commands by hand):**
   ```bash
   bash ./bin/agent-kit setup --update
   ~/.local/bin/agent-kit doctor
   ```
+
+`setup` never removes one of your files. A file that is in its way moves to `~/.agents/.backup/`.
+`doctor` prints one line for each check. The install is good when the last line is `All checks passed.`
+Open a new chat after the install. A chat reads the rules only when it starts.
+
+## Which command do I type
+
+| Your work | Type this in a chat | What occurs |
+|---|---|---|
+| A question, a bug, or a small change | `/session` and then your request | One chat does the work with you |
+| One planned piece of work that is in a file | `/phase` and the path of the file | The chat tells you its plan, waits for your go, then builds and tests |
+| A large feature with more than one part | `/parent` | A planning chat makes the plan with you, then a team builds it |
+| A check of finished work | `/acceptance` | The chat tests the product and fixes small defects |
+| The chat is long and slow | `/handover` | The chat writes its state to files and a new chat continues |
+| The large feature is complete | `/close` | The chats stop everything that they started |
+
+You can also give an agent your own instructions with no slash command. The rules from `~/.agents/` still apply.
+
+## Your first programme, step by step
+
+Use a programme when the work has more than one part. This is the full flow.
+
+```mermaid
+flowchart TB
+  You([You]) -->|goal and decisions| Parent[parent chat makes the plan]
+  Parent -->|writes| Docs[(docs folder: plan, phase files, brief)]
+  Docs -->|read by| Build[build chat runs the brief]
+  Build -->|one for each phase| Lead[lead splits the phase into parts]
+  Lead -->|one recipe for each part| Worker[workers write the code]
+  Worker -->|report| Lead
+  Lead -->|finished branch| Check[check audits the diff]
+  Check -->|verdict| Build
+  Build -->|progress| Ledger[(ledger file)]
+  Ledger -->|read by| Parent
+  Parent -->|status and next step| You
+```
+
+1. Open a terminal in the Git repository that the work is for.
+2. Do this one time for each repository: run `agent-kit init`. Then write the real test and lint commands of the repository into the new `AGENTS.md`. The agents read these commands.
+3. Open a chat and type `/session start a new programme for <your feature>`. The chat makes the folder `docs_<name>/` and starts a `parent` chat. In Orca the `parent` chat opens in a new tab. Without Orca, the chat prints one command for you to run in a new terminal.
+4. Tell the `parent` chat your goal in plain words. Give it each specification or note that you have.
+5. The `parent` chat first tells you what exists today and what the goal is. It makes no proposal yet. Tell it what is wrong until the story is right.
+6. Then it asks you one decision at a time, each with a recommendation. Then it shows you the full plan.
+7. After you agree, it writes the plan and one file for each phase into `docs_<name>/`. It also writes `brief.md` and starts the `build` chat.
+8. The `build` chat works with no questions. It starts one `lead` for each phase. Each `lead` starts `worker` agents that write the code. A `check` agent audits each finished phase.
+9. The `build` chat pushes a branch only when the **Push** line in `brief.md` allows it. In the other case it writes `READY` in `ledger.md` and you decide.
+10. Open `docs_<name>/Progress/progress.html` in a browser to see the status at any time. Ask the `parent` chat when you want a change.
+11. Type `/close` in the `parent` chat when the work is complete.
+
+The folder `docs_<name>/` is the memory of the programme. A new chat reads it and continues, so no chat needs to stay open.
+
+## The `daily` row and the `/model` command
+
+The file `~/.agents/models.md` has a table with one row for each role. Each row names the model for that role.
+The row `daily` is the model that a new chat uses when you start it with no other instruction.
+
+`agent-kit models` and `agent-kit setup` copy the `daily` row into the settings of Claude Code.
+Thus a model that you select with `/model` in a chat stays only until one of these two commands runs again.
+To change the model of your new chats permanently, change the `daily` row and run `agent-kit models`.
+
+## If you are an agent that reads this file
+
+- To install this setup, follow section 8, "For agents: install protocol".
+- To do work in a repository that has this setup, read `~/.agents/prompts/README.md`. It lists each prompt and tells you when to read it.
+- To start another agent, read `~/.agents/models.md` for its model and `~/.agents/runners.md` for the start command.
+- To change this repository, follow `AGENTS.md` in its root.
+
+The sections below are the reference.
 
 ---
 
@@ -246,5 +368,5 @@ Follow these five steps in order when the owner asks you to set up this reposito
 | `personal/prompts/` | 8 entry contracts, 8 `shared/` guides (`team.md`, `planning.md`, `recipes.md`, `build-rules.md`, `verification.md`, `review-summary.md`, `debugging.md`, `worktrees.md`), 7 `companions/`, and 6 worked `examples/` |
 | `personal/docs_template/` | Programme memory template (`README.md`, `TODAY.md`, `brief.md`, `ledger.md`, `plan.md`, `Progress/`, `owner/`) |
 | `personal/skills/` | 56 reusable domain skills and `SKILLS.md` catalogue |
-| `machine/` | `MACHINE.md`, `DEV-MACHINE.md`, cross-platform `bin/heavy`, Claude/Codex/Cursor templates, statusline context tracker, and safety guards |
+| `machine/` | `MACHINE.md`, `DEV-MACHINE.md`, cross-platform `bin/heavy` (waits for free CPU and for free memory above `HEAVY_MEM_FLOOR_GB`, default 4), Claude/Codex/Cursor templates, statusline context tracker, and safety guards |
 | `project/` | Optional repo starter templates (`AGENTS.template.md`, `CLAUDE.template.md`, `tasks/`) |
